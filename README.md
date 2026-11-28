@@ -1,0 +1,39 @@
+# Vocab Drill
+
+英単語を A1 から C2 まで積み上げる、ブラウザだけで動く単語カードです。
+
+公開先: https://nightshrine.github.io/vocab-drill/
+
+## できること
+
+- 約 10,700 の単語・句動詞・決まり文句（CEFR A1〜C2）。意味・発音・例文・例文の日本語訳つき
+- 1 回に学ぶ語数を選んで、カード（または一覧）で学習。Space で答え、K = 知っている、L = 完全に覚えた、J = 知らない。単語と例文は読み上げられる
+- 覚えた語は 3・7・14・30 日後に復習。3 回目の復習からは、日本語から英語を思い出すカードになる。最後の復習を越えると定着
+- 新しい語は A1 → A2 → B1 の順に出る。最初の画面で「A1 は知っている」などと選べば、そこから始められる
+- 推定語彙数と CEFR の段、伸びのグラフ、レベルごとの進み具合、全単語の一覧と状態
+
+学習の記録はブラウザの中だけに保存されます。別のブラウザや端末に移すときは、Settings の「Save backup file」で書き出し、移した先で「Load backup file」で読み込みます。
+
+## 構成
+
+ビルドは不要です。`site/` の中身がそのまま公開されます。
+
+| ファイル | 内容 |
+|---|---|
+| `site/index.html` | アプリと単語データ（1 ファイル。手元の単語バンクから生成） |
+| `.github/workflows/deploy.yml` | main への push で `site/` を GitHub Pages に公開する |
+
+## 手元での見方
+
+`site/index.html` をブラウザで開きます。
+
+## デプロイ
+
+main に入ると GitHub Actions が `site/` を GitHub Pages に公開します（1 分ほど）。
+
+## 単語レベルの出典
+
+- The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. http://www.cefr-j.org/
+- Octanove Vocabulary Profile C1/C2 1.0, Octanove Labs, CC BY-SA 4.0. https://github.com/openlanguageprofiles/olp-en-cefrj
+
+意味・発音・例文・訳は、このアプリのために書いたものです。
