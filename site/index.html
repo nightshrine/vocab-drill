@@ -3,242 +3,379 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)">
 <title>Vocab Drill</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c10'/%3E%3Cg fill='%233ddc97'%3E%3Cpath d='M13 6h6l1.7 5.4h-9.4z'/%3E%3Cpath d='M10.7 13.3h10.6l1.7 5.4H9z' opacity='.75'/%3E%3Cpath d='M8.4 20.6h15.2L25.4 26H6.6z' opacity='.5'/%3E%3C/g%3E%3C/svg%3E">
+<!-- Display and word typefaces. Without a connection the page falls back to system fonts and works the same. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Newsreader:opsz,wght@6..72,400..700&display=swap">
 <style>
+/* Colour carries meaning only: green = known / on track, gold = mastered, orange = behind. Everything else is ink on paper. */
 :root {
-  color-scheme: light;
-  --bg: #f7f6f2; --card: #ffffff; --ink: #1d1d1f; --sub: #6b6b70; --line: #e4e2dc; --hide: #ecebe6;
-  --accent: #2370cd; --accent-ink: #ffffff; --wash: #e6f0fc;
-  --ok: #1f9d55; --okbg: #e8f6ee; --mast: #b8860b; --mastbg: #fff6dc;
-  /* charts: one blue. Seen → Learning → Mastered is an ordered ramp of the same hue */
-  --series: #257de0; --seq1: #84b9f3; --seq2: #257de0; --seq3: #0f4a96; --track: #ecebe6; --grid: #e7e7e7; --axis: #c2c2c2;
+  color-scheme: dark;
+  --bg: #0a0c10; --card: #12151c; --card2: #181c25; --ink: #f2f3f7; --sub: #8b92a5; --line: #232836; --hide: #1d222d;
+  --accent: #f2f3f7; --accent-ink: #0a0c10; --wash: rgba(255, 255, 255, .05);
+  --ok: #3ddc97; --okbg: rgba(61, 220, 151, .12); --on-ok: #04150d;
+  --mast: #f5bd4f; --mastbg: rgba(245, 189, 79, .13);
+  --warn: #ff8a4c; --warnbg: rgba(255, 138, 76, .13); --danger: #ff6b5e;
+  /* charts: Seen (grey) → Learning (green) → Mastered (gold), the same colours as the drill buttons */
+  --series: #3ddc97; --seq1: #4b5368; --seq2: #3ddc97; --seq3: #f5bd4f; --track: #1f2430; --grid: #1c202a; --axis: #3a4152;
+  --glow: rgba(61, 220, 151, .13);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .03), 0 24px 40px -28px rgba(0, 0, 0, .7);
+  --f-ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif;
+  --f-disp: "Barlow Condensed", "DIN Condensed", "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --f-word: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Hiragino Sans", serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    color-scheme: dark;
-    --bg: #17181a; --card: #222326; --ink: #ececee; --sub: #9a9aa2; --line: #34353a; --hide: #2e2f33;
-    --accent: #6aabf1; --accent-ink: #0b0b0b; --wash: #1e2b3d;
-    --ok: #4cc38a; --okbg: #1d3328; --mast: #d9a520; --mastbg: #3a3220;
-    --series: #338ced; --seq1: #1757ac; --seq2: #338ced; --seq3: #9dc8f7; --track: #2e2f33; --grid: #303236; --axis: #474747;
+    color-scheme: light;
+    --bg: #f3f3ef; --card: #ffffff; --card2: #f8f8f5; --ink: #0d0f13; --sub: #646a78; --line: #e1e1da; --hide: #ebebe5;
+    --accent: #0d0f13; --accent-ink: #ffffff; --wash: rgba(13, 15, 19, .045);
+    --ok: #0a875a; --okbg: #e2f3eb; --on-ok: #ffffff;
+    --mast: #a06e00; --mastbg: #fcf2d6;
+    --warn: #c2500f; --warnbg: #fdeadb; --danger: #c0392b;
+    --series: #0a875a; --seq1: #b6bbc6; --seq2: #10a570; --seq3: #e0a31a; --track: #e8e8e2; --grid: #ebebe6; --axis: #c2c5cc;
+    --glow: rgba(10, 135, 90, .09);
+    --shadow: 0 1px 2px rgba(13, 15, 19, .04), 0 18px 32px -26px rgba(13, 15, 19, .22);
   }
 }
 * { box-sizing: border-box; }
-html { scroll-padding-top: 60px; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Segoe UI", sans-serif; }
+html { scroll-padding-top: 64px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 460px at 16% -6%, var(--glow), transparent 70%); }
+::selection { background: var(--ok); color: var(--on-ok); }
 [hidden] { display: none !important; }
-.wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-.bar { display: flex; align-items: center; gap: 10px; min-height: 52px; flex-wrap: wrap; }
-.brand { font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; }
-#hv { color: var(--sub); font-size: 13px; margin-right: auto; }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  header.top, footer#foot { background: color-mix(in srgb, var(--bg) 76%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
+}
+.bar { display: flex; align-items: center; gap: 4px 14px; min-height: 56px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font: 700 21px/1 var(--f-disp); letter-spacing: .15em;
+  text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.brand svg { width: 21px; height: 21px; fill: var(--ok); }
+#hv { color: var(--sub); font: 500 15px/1 var(--f-disp); letter-spacing: .08em; text-transform: uppercase; margin-right: auto;
+  font-variant-numeric: tabular-nums; padding-top: 2px; }
 nav { display: flex; gap: 2px; }
-nav a { color: var(--sub); text-decoration: none; padding: 6px 11px; border-radius: 8px; font-size: 15px; }
-nav a.on { color: var(--ink); background: var(--hide); font-weight: 600; }
-main.wrap { padding: 16px 16px 130px; }
+nav a { position: relative; color: var(--sub); text-decoration: none; padding: 9px 12px; border-radius: 8px;
+  font: 600 16px/1 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; transition: color .15s; }
+nav a:hover { color: var(--ink); }
+nav a.on { color: var(--ink); }
+nav a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 2px; border-radius: 2px; background: var(--ok); }
+main.wrap { padding: 18px 16px 130px; }
 button, select, input { font: inherit; color: var(--ink); }
-button { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-button.big { font-size: 17px; padding: 11px 22px; border-radius: 10px; }
-button.danger { border-color: #c0392b; color: #c0392b; }
+button { border: 1px solid var(--line); background: var(--card2); padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  transition: transform .08s, border-color .15s, background .15s, opacity .15s; }
+button:hover:not(:disabled) { border-color: var(--axis); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+button.primary:hover:not(:disabled) { border-color: var(--accent); opacity: .88; }
+button.big { font: 700 20px/1 var(--f-disp); letter-spacing: .09em; text-transform: uppercase; padding: 16px 26px 15px; border-radius: 12px; }
+button.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
 select, input[type=text], input[type=number], input[type=date], input[type=search] { font-size: 14px; border: 1px solid var(--line);
-  background: var(--card); padding: 6px 8px; border-radius: 8px; }
-kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--sub); }
-button kbd { margin-left: 6px; }
-button.primary kbd { color: inherit; border-color: currentColor; opacity: .75; }
-a { color: var(--accent); }
+  background: var(--card2); padding: 7px 10px; border-radius: 10px; }
+kbd { font: 600 11px/1.4 var(--f-mono); letter-spacing: 0; text-transform: none; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 5px; padding: 0 5px; color: var(--sub); background: var(--bg); }
+button kbd { margin-left: 8px; vertical-align: 1px; }
+button.primary kbd, .keys button kbd { color: inherit; border-color: currentColor; background: transparent; opacity: .55; }
+@media (hover: none) and (pointer: coarse) { button kbd { display: none; } }
+a { color: var(--ink); text-decoration-color: var(--axis); text-underline-offset: 3px; }
+.spk { width: 1em; height: 1em; fill: currentColor; vertical-align: -.14em; }
+.spk .wv { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 
 /* ---------- home ---------- */
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; min-width: 0;
+  box-shadow: var(--shadow); }
 .c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; } .c5 { grid-column: span 5; }
 .c3 { grid-column: span 3; }
-@media (max-width: 780px) { .c7, .c6, .c5 { grid-column: span 12; } .c3 { grid-column: span 6; } }
-h2 { font-size: 13px; font-weight: 600; color: var(--sub); margin: 0 0 10px; }
-h2 small { font-weight: 400; }
-.hero { font-size: 54px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
-.hero small { font-size: 18px; font-weight: 500; color: var(--sub); letter-spacing: 0; margin-left: 6px; }
-.badge { display: inline-block; font-size: 13px; font-weight: 700; border: 1.5px solid var(--accent); color: var(--accent);
-  border-radius: 999px; padding: 1px 10px; vertical-align: middle; }
+@media (max-width: 780px) {
+  .c7, .c6, .c5 { grid-column: span 12; } .c3 { grid-column: span 6; }
+  .card { padding: 18px; }
+  /* on a phone the Start button comes right after the vocabulary size */
+  .home > .welcome { order: -3; } .home > .herocard { order: -2; } .home > #startcard { order: -1; }
+}
+h2 { font: 600 14px/1.2 var(--f-disp); letter-spacing: .17em; text-transform: uppercase; color: var(--sub); margin: 0 0 14px; }
+h2 small { font-weight: 500; font-size: 13px; letter-spacing: .12em; opacity: .8; }
 .sub { color: var(--sub); font-size: 14px; }
-.meter { height: 8px; border-radius: 4px; background: var(--wash); overflow: hidden; margin: 12px 0 6px; }
-.meter i { display: block; height: 100%; background: var(--series); border-radius: 4px; }
-.meter.ok i { background: var(--ok); }
-.row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.sub b { color: var(--ink); font-weight: 600; }
+.row { display: flex; justify-content: space-between; gap: 4px 10px; font-size: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+
+.herocard { overflow: hidden; padding: 26px 28px 24px; }
+.herocard::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(120% 95% at 100% 0%, #000 0%, transparent 60%); mask-image: radial-gradient(120% 95% at 100% 0%, #000 0%, transparent 60%); }
+.herocard > * { position: relative; }
+.hrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.hrow h2 { margin: 6px 0 0; }
+.hero { font: 700 clamp(84px, 13.5vw, 148px)/.88 var(--f-disp); letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  white-space: nowrap; margin: 4px 0 12px -3px; }
+.hero i { font-style: normal; font-weight: 500; font-size: .5em; color: var(--sub); vertical-align: .44em; margin-right: .05em; }
+.hero small { font: 600 .16em/1 var(--f-disp); letter-spacing: .18em; text-transform: uppercase; color: var(--sub); margin-left: .55em; }
+.hero.sm { font-size: 76px; margin-bottom: 4px; }
+.hero.sm small { font-size: 15px; margin-left: 10px; }
+.badge { display: inline-block; font: 700 22px/1 var(--f-disp); letter-spacing: .06em; color: var(--on-ok); background: var(--ok);
+  border-radius: 8px; padding: 6px 10px 5px; vertical-align: middle; white-space: nowrap; }
+.goal { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.grow { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.status { display: inline-flex; align-items: center; gap: 9px; font: 700 18px/1 var(--f-disp); letter-spacing: .15em;
+  text-transform: uppercase; padding: 8px 14px 7px; border-radius: 999px; white-space: nowrap; }
+.status i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: ping 2.6s ease-out infinite; }
+.status.ok { color: var(--ok); background: var(--okbg); }
+.status.warn { color: var(--warn); background: var(--warnbg); }
+.pace { color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pace b { color: var(--ink); font-weight: 600; }
+.next { margin-top: 18px; }
+.meter { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin: 10px 0 8px; }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--ink); transform-origin: left;
+  animation: grow .9s cubic-bezier(.2, .7, .2, 1) both; }
+.meter.thin { height: 6px; }
+.meter.ok i, .goal.ok .meter i { background: var(--ok); }
+.goal.warn .meter i { background: var(--warn); }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes ping { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(3); opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.grid > .card { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.grid > .card:nth-child(2) { animation-delay: 40ms; } .grid > .card:nth-child(3) { animation-delay: 80ms; }
+.grid > .card:nth-child(4) { animation-delay: 120ms; } .grid > .card:nth-child(5) { animation-delay: 150ms; }
+.grid > .card:nth-child(6) { animation-delay: 180ms; } .grid > .card:nth-child(7) { animation-delay: 210ms; }
+.grid > .card:nth-child(n+8) { animation-delay: 240ms; }
+
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; align-items: center; }
-.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 13px; cursor: pointer; font-size: 15px;
-  font-variant-numeric: tabular-nums; }
-.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.chip small { opacity: .75; margin-left: 4px; }
-.chips input[type=number] { width: 5.2em; border-radius: 999px; padding: 4px 10px; font-size: 15px; }
-.tile .val { font-size: 28px; font-weight: 650; line-height: 1.2; }
-.tile .val small { font-size: 14px; font-weight: 400; color: var(--sub); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2px 24px; font-size: 14px; }
-.facts div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 6px 12px 5px; cursor: pointer; min-width: 44px;
+  font: 600 18px/1.25 var(--f-disp); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip small { font-size: 15px; font-weight: 500; opacity: .65; margin-left: 7px; }
+.chips input[type=number] { width: 5.2em; border-radius: 10px; padding: 6px 10px; font-size: 15px; }
+.sgrid { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
+.sgrid .sl { flex: 1 1 340px; min-width: 0; }
+.sgrid .chips { margin: 0 0 10px; }
+.sgrid > .chips { margin: 0; }
+.sgrid .bigt { margin: 0 0 2px; }
+@media (max-width: 780px) { .sgrid > button.big, .sgrid > .chips, .sgrid > .chips button.big { width: 100%; } }
+.tile h2 { margin-bottom: 10px; }
+.tile .val { font: 700 46px/1 var(--f-disp); font-variant-numeric: tabular-nums; }
+.tile .val small { font: 500 19px/1 var(--f-disp); letter-spacing: .04em; color: var(--sub); }
+.tile .sub { margin-top: 8px; font-size: 13px; }
+.tile .meter { margin: 12px 0 0; height: 6px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; font-size: 14px; }
+.facts div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 7px 0; }
 .facts span { color: var(--sub); }
 .facts b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-.welcome ol { margin: 6px 0 10px; padding-left: 1.3em; }
-.welcome li { margin: 3px 0; }
+.facts .wide { grid-column: 1 / -1; flex-direction: column; gap: 2px; }
+.facts .wide b { text-align: left; }
+.welcome ol { margin: 8px 0 12px; padding-left: 1.3em; }
+.welcome li { margin: 4px 0; }
 
-/* level ladder (pyramid) */
-.pyr { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.tier { position: relative; height: 30px; border-radius: 6px; background: var(--track); overflow: hidden; display: flex;
-  align-items: center; justify-content: center; gap: 8px; font-size: 13px; white-space: nowrap; }
-.tier i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--seq1); opacity: .55; }
+/* level pyramid: finished levels are solid, the current one fills up, the rest wait */
+.pyrcard { display: flex; flex-direction: column; }
+.pyr { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto 0; }
+.tier { position: relative; height: 38px; background: var(--track); color: var(--sub); overflow: hidden; display: flex;
+  align-items: center; justify-content: center; gap: 9px; white-space: nowrap; border-radius: 2px;
+  clip-path: polygon(var(--d, 0%) 0, calc(100% - var(--d, 0%)) 0, 100% 100%, 0 100%);
+  animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
+.tier i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 3px; background: var(--ok); opacity: .42; }
 .tier b, .tier span { position: relative; }
-.tier span { color: var(--sub); font-variant-numeric: tabular-nums; }
-.tier.done { background: var(--wash); }
-.tier.now { outline: 2px solid var(--series); outline-offset: -2px; }
-.tier.now span { color: var(--ink); }
-.you { position: relative; font-size: 11px; font-weight: 700; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; }
+.tier b { font: 700 18px/1 var(--f-disp); letter-spacing: .05em; padding-top: 1px; }
+.tier span { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tier.done { background: var(--ok); color: var(--on-ok); }
+.tier.now { background: color-mix(in srgb, var(--ok) 13%, var(--track)); color: var(--ink); }
+.tier .you { font: 700 12px/1 var(--f-disp); letter-spacing: .15em; text-transform: uppercase; background: var(--ink); color: var(--bg);
+  border-radius: 4px; padding: 4px 6px 3px; }
 
 /* charts */
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { font-size: 11px; fill: var(--sub); font-variant-numeric: tabular-nums; }
-.chart .val { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.chart .val { fill: var(--ink); font-weight: 700; font-size: 12px; }
 .chart .grid { stroke: var(--grid); stroke-width: 1; }
 .chart .axis { stroke: var(--axis); stroke-width: 1; }
-.chart .line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart .dot { fill: var(--series); stroke: var(--card); stroke-width: 2; }
+.chart .line { fill: none; stroke: var(--series); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .area { fill: url(#g-area); stroke: none; }
+.chart .a0 { stop-color: var(--series); stop-opacity: .3; }
+.chart .a1 { stop-color: var(--series); stop-opacity: 0; }
+.chart .dot { fill: var(--series); stroke: var(--card); stroke-width: 3; }
 .chart .col { fill: var(--series); }
 .chart .col.off { fill: var(--seq1); }
 .chart .cross { stroke: var(--axis); stroke-width: 1; }
 .empty { color: var(--sub); font-size: 14px; padding: 26px 0; text-align: center; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--sub); margin-bottom: 10px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.lvrow { display: grid; grid-template-columns: 30px 1fr 108px; gap: 10px; align-items: center; padding: 6px 0; font-size: 13px; cursor: default; }
-.lvrow b { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--sub); margin-bottom: 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.lvrow { display: grid; grid-template-columns: 30px 1fr 108px; gap: 12px; align-items: center; padding: 7px 0; font-size: 13px; cursor: default;
+  border-radius: 6px; }
+.lvrow b { font: 700 17px/1 var(--f-disp); letter-spacing: .05em; }
 .lvrow .num { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
-.seg { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.seg { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
 .seg i { min-width: 2px; }
 .s3 { background: var(--seq3); } .s2 { background: var(--seq2); } .s1 { background: var(--seq1); } .s0 { background: var(--track); }
-.strow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+.strow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 6px 0; font-size: 13px; }
 .strow .lab small { color: var(--sub); }
-.stbar { display: flex; align-items: center; gap: 8px; }
-.stbar i { height: 12px; background: var(--series); border-radius: 0 4px 4px 0; min-width: 2px; }
+.stbar { display: flex; align-items: center; gap: 9px; }
+.stbar i { height: 10px; background: var(--series); border-radius: 0 5px 5px 0; min-width: 2px; }
+.stbar i.m { background: var(--seq3); }
 .stbar b { font-weight: 600; font-variant-numeric: tabular-nums; }
 details.tbl { margin-top: 10px; font-size: 13px; }
 details.tbl summary { color: var(--sub); cursor: pointer; }
 details.tbl .scroll { max-height: 220px; overflow: auto; margin-top: 6px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
 th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 #tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.45;
-  padding: 6px 9px; border-radius: 8px; max-width: 260px; font-variant-numeric: tabular-nums; }
+  padding: 7px 10px; border-radius: 9px; max-width: 260px; font-variant-numeric: tabular-nums; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
 #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 30; background: var(--ink); color: var(--bg);
-  padding: 9px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; }
+  padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; max-width: 90vw; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .55); }
 
-/* ---------- drill (same cards as the vocab drill page) ---------- */
-.dhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-.dhead h1 { font-size: 17px; margin: 0; flex: 1; }
-.dhead .count { color: var(--sub); font-size: 14px; }
+/* ---------- drill ---------- */
+.dhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.dhead h1 { font: 700 21px/1.1 var(--f-disp); letter-spacing: .12em; text-transform: uppercase; margin: 0; flex: 1; }
+.dhead .count { color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
 .dhead select { max-width: 13em; }
-.item { display: grid; grid-template-columns: 34px 1fr; gap: 4px 10px; background: var(--card);
-  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; cursor: pointer; }
+.item { display: grid; grid-template-columns: 34px 1fr; gap: 4px 12px; background: var(--card);
+  border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; cursor: pointer; transition: border-color .15s, background .15s; }
 .item.on { background: var(--okbg); border-color: var(--ok); }
 .item.mon { background: var(--mastbg); border-color: var(--mast); }
 .item input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--ok); cursor: pointer; }
 .checks { display: flex; flex-direction: column; gap: 6px; align-items: center; cursor: default; }
-.checks input.mast { accent-color: #b8860b; }
+.checks input.mast { accent-color: var(--mast); }
 .checks .mlabel { font-size: 10px; color: var(--sub); line-height: 1; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
 .num { color: var(--sub); font-variant-numeric: tabular-nums; }
-.word { font-size: 20px; font-weight: 650; cursor: pointer; }
-.say { border: none; background: none; padding: 0 2px; font-size: 15px; cursor: pointer; }
-.mean { margin-left: auto; padding: 2px 10px; border-radius: 6px; cursor: pointer; min-width: 8em; text-align: right; }
+.word { font: 600 22px/1.25 var(--f-word); cursor: pointer; }
+.say { border: none; background: none; padding: 0 3px; font-size: 16px; color: var(--sub); cursor: pointer; }
+.say:hover { color: var(--ink); }
+.mean { margin-left: auto; padding: 2px 10px; border-radius: 7px; cursor: pointer; min-width: 8em; text-align: right; font-weight: 600; }
 .mean.hidden { background: var(--hide); color: transparent; user-select: none; }
-.mean.hidden::after { content: "tap to show"; color: var(--sub); font-size: 13px; }
+.mean.hidden::after { content: "tap to show"; color: var(--sub); font-size: 13px; font-weight: 400; }
 .mean.hidden span { display: none; }
 .pron { color: var(--sub); font-size: 14px; }
-.ex { margin-top: 2px; }
+.ex { margin-top: 3px; font: 400 17px/1.45 var(--f-word); }
 .src { color: var(--sub); font-size: 13px; }
 .body { grid-column: 2; }
-.tag { font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 0 6px; }
-.ja { font-size: 18px; font-weight: 600; }
-.recall .mean { font-weight: 650; }
-.gap { font-family: ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--accent); }
+.tag { display: inline-block; font: 700 12px/1 var(--f-disp); letter-spacing: .14em; color: var(--ink); border: 1px solid var(--axis);
+  border-radius: 5px; padding: 4px 7px 3px; white-space: nowrap; }
+.ja { font-size: 18px; font-weight: 700; }
+.cbox > .tag { margin-top: 8px; }
+.recall .mean { font: 600 18px/1.3 var(--f-word); }
+.gap { font-family: var(--f-mono); font-size: .88em; letter-spacing: .1em; color: var(--ok); }
 .recall .ans { display: none; }
 .recall.open .ans { display: block; }
 .recall.open .q { display: none; }
 footer#foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); z-index: 4; }
-footer .bar { justify-content: flex-end; padding: 8px 16px; }
+footer .bar { justify-content: flex-end; padding: 8px 16px; gap: 10px; }
 @media (max-width: 640px) { #out { display: none; } }
-#out { flex: 1; color: var(--sub); font-size: 13px; }
-#card { max-width: 640px; margin: 14px auto 0; }
-.prog { display: flex; align-items: center; gap: 10px; color: var(--sub); font-size: 14px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-.pbar { flex: 1; height: 6px; background: var(--hide); border-radius: 3px; overflow: hidden; }
-.pbar i { display: block; height: 100%; background: var(--series); }
-.cbox { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 26px 22px; text-align: center; min-height: 300px; }
-.cbox.on { border-color: var(--ok); }
-.cbox.mon { border-color: var(--mast); }
-.cword { font-size: 36px; font-weight: 700; cursor: pointer; line-height: 1.25; }
-.cja { font-size: 26px; font-weight: 650; margin-top: 6px; }
-.cpron { color: var(--sub); margin-top: 2px; }
-.cmean { font-size: 24px; font-weight: 650; margin: 16px 0 4px; }
-.cex { margin-top: 12px; cursor: pointer; }
-.cej, .ej { color: var(--sub); font-size: 14px; margin-top: 3px; }
+#out { flex: 1; color: var(--sub); font-size: 12.5px; }
+#card { max-width: 680px; margin: 16px auto 0; }
+.prog { display: flex; align-items: center; gap: 12px; color: var(--sub); font: 600 16px/1 var(--f-disp); letter-spacing: .06em; margin-bottom: 12px;
+  font-variant-numeric: tabular-nums; }
+.pbar { flex: 1; height: 4px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--ok); border-radius: 2px; }
+.cbox { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px 24px 22px; text-align: center; min-height: 430px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; transition: border-color .15s, box-shadow .15s; }
+.cbox > * { max-width: 100%; }
+.cbox.on { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), var(--shadow); }
+.cbox.mon { border-color: var(--mast); box-shadow: 0 0 0 1px var(--mast), var(--shadow); }
+.cbox p { color: var(--sub); font-size: 14px; line-height: 1.8; }
+.cword { font: 600 clamp(36px, 7.4vw, 54px)/1.14 var(--f-word); letter-spacing: -.012em; cursor: pointer; margin-top: 14px; overflow-wrap: anywhere; }
+.cword .spk, .cex .spk { color: var(--sub); margin-left: .12em; transition: color .15s; }
+.cword .spk { font-size: .46em; vertical-align: .12em; }
+.cword:hover .spk, .cex:hover .spk { color: var(--ink); }
+.cja { font-size: 28px; font-weight: 700; margin-top: 14px; }
+.cpron { color: var(--sub); margin-top: 4px; font-size: 15px; }
+.cmean { font-size: 26px; font-weight: 700; margin: 20px 0 4px; }
+.cex { margin-top: 14px; cursor: pointer; font: 400 18px/1.5 var(--f-word); }
+.cej, .ej { color: var(--sub); font-size: 14px; margin-top: 4px; font-family: var(--f-ui); }
 .item .ej { display: none; }
 .item.open .ej { display: block; }
 .chid { display: none; }
-.cbox.open .chid { display: block; }
+.cbox.open .chid { display: block; animation: rise .16s ease-out both; }
 .cbox.open .cshow { display: none; }
-.cshow { margin: 20px auto 0; padding: 12px; max-width: 22em; border: 1px dashed var(--line); border-radius: 10px; color: var(--sub); cursor: pointer; }
-.cmark { font-size: 13px; color: var(--sub); min-height: 1.6em; margin-top: 12px; }
-.cnote { font-size: 13px; color: var(--accent); min-height: 1.4em; }
-.cmeta { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
-.keys { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-.keys button { min-width: 7.5em; }
-.keys .k-know { border-color: var(--ok); }
-.keys .k-mast { border-color: var(--mast); }
-.bigt { font-size: 22px; font-weight: 650; margin: 10px 0; }
+.cshow { margin: 22px 0 0; padding: 14px; width: 100%; max-width: 24em; border: 1px dashed var(--axis); border-radius: 12px; color: var(--sub);
+  background: var(--wash); cursor: pointer; font-size: 14px; }
+.cmark { font: 700 14px/1.6 var(--f-disp); letter-spacing: .14em; text-transform: uppercase; color: var(--sub); min-height: 1.6em; margin-top: auto;
+  padding-top: 14px; }
+.cbox.on .cmark { color: var(--ok); } .cbox.mon .cmark { color: var(--mast); }
+.cnote { font-size: 13px; color: var(--ok); min-height: 1.4em; }
+.cmeta { font: 600 13px/1.3 var(--f-disp); letter-spacing: .17em; text-transform: uppercase; color: var(--sub); margin-bottom: 4px; }
+.keys { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; width: 100%; margin-top: 12px; }
+.cbox > .bigt { margin-top: auto; }
+.cbox > .bigt ~ .keys { margin-bottom: auto; }
+.keys button { flex: 1 1 0; min-width: 7em; max-width: 12em; min-height: 52px; padding: 6px 8px; border-radius: 12px;
+  font: 700 17px/1.05 var(--f-disp); letter-spacing: .08em; text-transform: uppercase; }
+.keys button[title=Back] { flex: 0 0 76px; min-width: 0; white-space: nowrap; }
+.keys button[title=Back] kbd { margin-left: 4px; }
+.keys .k-know { border-color: var(--ok); color: var(--ok); background: var(--okbg); }
+.keys .k-mast { border-color: var(--mast); color: var(--mast); background: var(--mastbg); }
+.keys .k-know:hover:not(:disabled) { border-color: var(--ok); } .keys .k-mast:hover:not(:disabled) { border-color: var(--mast); }
+@media (max-width: 520px) {
+  .cbox { padding: 22px 14px 16px; min-height: 410px; border-radius: 20px; }
+  .keys { flex-wrap: nowrap; gap: 6px; }
+  .keys button { min-width: 0; font-size: 16px; letter-spacing: .03em; padding: 6px 2px; }
+  .keys button[title=Back] { flex-basis: 48px; }
+}
+.bigt { font: 700 30px/1.15 var(--f-disp); letter-spacing: .06em; text-transform: uppercase; margin: 10px 0; }
 
 /* ---------- report ---------- */
 .wordchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.wordchips span { background: var(--okbg); border-radius: 6px; padding: 1px 8px; font-size: 14px; }
+.wordchips span { background: var(--okbg); color: var(--ink); border-radius: 7px; padding: 2px 9px; font: 500 16px/1.4 var(--f-word); }
 .wordchips.m span { background: var(--mastbg); }
-pre.report { font: 13px/1.5 ui-monospace, Menlo, monospace; overflow-x: auto; margin: 8px 0 0; white-space: pre; }
-.cele { background: var(--okbg); border: 1px solid var(--ok); border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 14px; }
+pre.report { font: 13px/1.6 var(--f-mono); overflow-x: auto; margin: 0; white-space: pre; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 16px; }
+.cele { background: var(--okbg); border: 1px solid var(--ok); color: var(--ink); border-radius: 14px; padding: 14px 18px; font-weight: 700; margin-bottom: 14px; }
 
 /* ---------- words ---------- */
-.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
-.filters input[type=search] { flex: 1; min-width: 180px; font-size: 16px; padding: 8px 12px; }
-#wl { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.filters input[type=search] { flex: 1; min-width: 180px; font-size: 16px; padding: 10px 14px; border-radius: 12px; }
+#wl { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .wrow { position: absolute; left: 0; right: 0; height: 52px; display: grid; grid-template-columns: 40px minmax(120px, 1.1fr) minmax(0, 1.6fr) 170px;
-  gap: 10px; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  gap: 10px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .wrow:hover { background: var(--wash); }
 .wrow > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wlv { font-size: 12px; font-weight: 600; color: var(--sub); border: 1px solid var(--line); border-radius: 5px; text-align: center; padding: 1px 0; }
-.ww b { font-weight: 650; font-size: 16px; }
+.wlv { font: 700 13px/1 var(--f-disp); letter-spacing: .06em; color: var(--sub); border: 1px solid var(--line); border-radius: 5px; text-align: center;
+  padding: 4px 0 3px; }
+.ww b { font: 600 17px/1.2 var(--f-word); }
 .wm.hid { color: transparent; background: var(--hide); border-radius: 5px; }
-.wst { font-size: 13px; color: var(--sub); text-align: right; }
-.wst .dots { letter-spacing: 2px; color: var(--series); }
+.wst { font-size: 13px; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; }
+.wst .dots { letter-spacing: 2px; color: var(--ok); }
 .wst .dots u { text-decoration: none; color: var(--axis); }
-.wst .due { color: var(--ink); font-weight: 600; }
+.wst .due { color: var(--ink); font-weight: 700; }
 .wst .mst { color: var(--mast); font-weight: 600; }
 .wst .kn { color: var(--ok); }
 @media (max-width: 640px) {
   .wrow { grid-template-columns: 36px 1fr 96px; grid-template-rows: 24px 20px; height: 56px; gap: 0 8px; align-content: center; }
   .wrow .wm { grid-column: 2 / 4; grid-row: 2; font-size: 13px; color: var(--sub); }
+  .wrow .wm.hid { color: transparent; }
   .wrow .wlv { grid-row: 1 / 3; }
   .wst small { display: none; }
 }
-dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 22px; width: min(520px, 92vw); }
-dialog::backdrop { background: rgba(0, 0, 0, .45); }
-dialog .cword { font-size: 30px; }
-dialog .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-dialog .facts { grid-template-columns: 1fr; margin-top: 12px; }
+dialog { border: 1px solid var(--line); border-radius: 22px; background: var(--card); color: var(--ink); padding: 26px; width: min(540px, 92vw);
+  box-shadow: 0 40px 80px -24px rgba(0, 0, 0, .6); }
+dialog::backdrop { background: rgba(5, 7, 11, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+dialog button:focus-visible { outline-color: var(--axis); }
+dialog .cword { font-size: 36px; margin-top: 6px; }
+dialog .cmean { margin-top: 14px; font-size: 22px; }
+dialog .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+dialog .facts { grid-template-columns: 1fr; margin-top: 14px; }
 
 /* ---------- settings ---------- */
-.set label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.set label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .set label small { display: block; color: var(--sub); font-size: 13px; }
 .set input[type=number] { width: 6.5em; }
 .set .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-  <a class="brand" href="#home">Vocab Drill</a>
+  <a class="brand" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 2.5h5.4l1.5 5H7.8z"/><path d="M7.2 9.3h9.6l1.5 5H5.7z" opacity=".72"/><path d="M5.1 16.1h13.8l1.6 5.4h-17z" opacity=".46"/></svg>Vocab Drill</a>
   <span id="hv"></span>
   <nav>
     <a href="#home" data-tab="home">Home</a>
@@ -662,6 +799,7 @@ function init() { S = load(); return S; }
 // ====================================================================================================
 if (HAS_DOM) (function () {
 const $ = s => document.querySelector(s);
+const SPK = '<svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h3.6L12 19V5L6.6 9.5H3z"/><path class="wv" d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18 6a8.4 8.4 0 0 1 0 12"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const q = new URLSearchParams(location.search);
 if (/^\d{4}-\d\d-\d\d$/.test(q.get("today") || "")) FAKE_TODAY = q.get("today");
@@ -760,20 +898,25 @@ function renderHome() {
   let goalHtml = "";
   if (S.set.target > 0 && S.set.targetDate) {
     const left = dayDiff(T, S.set.targetDate), need = left > 0 ? (S.set.target - v) / left : 0;
-    goalHtml = `<div class="meter" title="goal"><i style="width:${Math.max(0, Math.min(100, v / S.set.target * 100))}%"></i></div>
-      <div class="row"><span>Goal <b>${num(S.set.target)}</b> by ${fmtDate(S.set.targetDate)}</span>
-      <span class="sub">${v >= S.set.target ? "reached 🎉" : `need +${Math.max(0, need).toFixed(0)}/day · now +${p.toFixed(0)}/day → <b>${p >= need ? "on track" : "behind"}</b>`}</span></div>`;
+    const done = v >= S.set.target, ok = done || p >= need, pct = Math.max(0, Math.min(100, v / S.set.target * 100));
+    goalHtml = `<div class="goal ${ok ? "ok" : "warn"}">
+      <div class="grow"><span class="status ${ok ? "ok" : "warn"}"><i></i>${done ? "Goal reached 🎉" : ok ? "On track" : "Behind"}</span>
+        ${done ? "" : `<span class="pace">need <b>+${Math.max(0, need).toFixed(0)}</b>/day · now <b>+${p.toFixed(0)}</b>/day</span>`}</div>
+      <div class="meter" title="goal"><i style="width:${pct}%"></i></div>
+      <div class="row"><span>Goal <b>${num(S.set.target)}</b> by ${fmtDate(S.set.targetDate)}</span><span class="sub">${Math.floor(pct)}%</span></div>
+    </div>`;
   }
+  const tw = i => 100 - i * 56 / (TIERS.length - 1);   // width of a pyramid tier; the sides are cut so the tiers form one slope
   const tiers = TIERS.map((t, i) => {
     const cls = i < li.i ? "done" : i === li.i ? "now" : "";
     const range = t.hi === null ? `${num(t.lo)}+` : `${num(t.lo)}–${num(t.hi - 1)}`;
     const fill = i === li.i && t.hi !== null ? `<i style="width:${Math.max(0, (v - t.lo) / (t.hi - t.lo) * 100)}%"></i>` : "";
-    return `<div class="tier ${cls}" style="width:${100 - i * 56 / (TIERS.length - 1)}%" title="${t.name}: ${range} words">${fill}<b>${t.name}</b>
+    return `<div class="tier ${cls}" style="width:${tw(i)}%;--d:${((tw(i) - tw(i + 1)) / (2 * tw(i)) * 100).toFixed(2)}%;--i:${i}" title="${t.name}: ${range} words">${fill}<b>${t.name}</b>
       <span>${i === li.i ? num(v) + (t.hi === null ? "" : " / " + num(t.hi)) : range}</span>${i === li.i ? '<span class="you">you</span>' : ""}</div>`;
   }).reverse().join("");
 
   $("#view").innerHTML = `
-  <div class="grid">
+  <div class="grid home">
     ${fresh ? `<section class="card c12 welcome">
       <h2>Welcome</h2>
       <b>${num(st.total)} words and phrases, from A1 to C2 — learn them all and you can call yourself fluent.</b>
@@ -783,21 +926,22 @@ function renderHome() {
         <li>Words you know come back after 3, 7, 14 and 30 days. From the third review you must recall the English word from Japanese. After the last review the word is mastered.</li>
       </ol>
       <div class="sub">Not a beginner? Mark the easy levels as already known (you can still change single words in <a href="#words">Words</a>):</div>
-      <div class="chips" style="margin-bottom:0">
+      <div class="chips" style="margin:10px 0 0">
         <button class="chip" data-act="place" data-n="1">I know A1</button>
         <button class="chip" data-act="place" data-n="2">I know A1–A2</button>
         <button class="chip" data-act="place" data-n="3">I know A1–B1</button>
       </div>
     </section>` : ""}
-    <section class="card c7">
-      <h2>Vocabulary</h2>
-      <div><span class="hero">~${num(v)}<small>words</small></span> <span class="badge">${li.name}</span></div>
+    <section class="card c7 herocard">
+      <div class="hrow"><h2>Vocabulary</h2><span class="badge" title="Your level, by vocabulary size">${li.name}</span></div>
+      <div class="hero"><i>~</i>${num(v)}<small>words</small></div>
       <div class="sub">${dToday ? `today ${dToday > 0 ? "+" : "−"}${num(Math.abs(dToday))} · ` : ""}${p > 0 ? `+${p.toFixed(0)} words/day over the last 7 days` : "words you have learned, counted by review stage"}</div>
-      ${li.hi === null ? "" : `<div class="meter"><i style="width:${Math.max(0, (v - li.lo) / (li.hi - li.lo) * 100)}%"></i></div>
-      <div class="row"><span><b>${num(li.hi - v)}</b> words to ${li.next} (${num(li.hi)})</span><span class="sub">${e ? `about ${fmtDay(e.when)} at this pace` : ""}</span></div>`}
       ${goalHtml}
+      ${li.hi === null ? "" : `<div class="next"><div class="row"><span><b>${num(li.hi - v)}</b> words to ${li.next} (${num(li.hi)})</span><span class="sub">${e ? `about ${fmtDay(e.when)} at this pace` : ""}</span></div>
+      <div class="meter thin"><i style="width:${Math.max(0, (v - li.lo) / (li.hi - li.lo) * 100)}%"></i></div></div>`}
     </section>
-    <section class="card c5" id="startcard"></section>
+    <section class="card c5 pyrcard"><h2>Level <small>· by vocabulary size</small></h2><div class="pyr">${tiers}</div></section>
+    <section class="card c12" id="startcard"></section>
     <section class="card c3 tile"><h2>Seen today</h2>
       <div class="val">${num(st.seenToday)} <small>/ ${goal}</small></div>
       <div class="meter ok"><i style="width:${Math.min(100, st.seenToday / goal * 100)}%"></i></div></section>
@@ -809,8 +953,13 @@ function renderHome() {
     <section class="card c3 tile"><h2>Streak</h2>
       <div class="val">${st.streak} <small>day${st.streak !== 1 ? "s" : ""}</small></div>
       <div class="sub">7 days: ${num(st.weekSeen)} seen · ${num(st.weekLearned)} learned</div></section>
-    <section class="card c5"><h2>Level <small>· by vocabulary size</small></h2><div class="pyr">${tiers}</div></section>
     <section class="card c7"><h2>Vocabulary over time</h2><div class="chart" id="ch-v"></div></section>
+    <section class="card c5"><h2>Learning stages</h2>
+      ${[1, 2, 3, 4].map(s => stRow(`Stage ${s}`, `next in ${IV[s]} days`, st.stage[s], st)).join("")}
+      ${stRow("Mastered", "", st.mastered, st)}
+      ${st.known ? `<div class="sub" style="margin-top:8px">+ ${num(st.known)} words you already knew</div>` : ""}
+      <h2 style="margin-top:22px">Words seen · last 14 days</h2><div class="chart" id="ch-d"></div>
+    </section>
     <section class="card c7"><h2>All ${num(st.total)} words by level</h2>
       <div class="legend"><span><i class="s3"></i>Mastered</span><span><i class="s2"></i>Learning</span><span><i class="s1"></i>Seen, not learned</span><span><i class="s0"></i>Not yet</span></div>
       <div id="lv-rows">${LEVELS.map(l => {
@@ -821,21 +970,16 @@ function renderHome() {
       <details class="tbl"><summary>Table</summary><table><tr><th>Level</th><th>Mastered</th><th>Learning</th><th>Seen</th><th>Not yet</th><th>All</th></tr>
         ${LEVELS.map(l => { const x = st.lv[l]; return `<tr><td>${l}</td><td>${num(x.m)}</td><td>${num(x.l)}</td><td>${num(x.s)}</td><td>${num(x.n)}</td><td>${num(x.t)}</td></tr>`; }).join("")}
       </table></details>
-      <h2 style="margin-top:20px">More numbers</h2><div class="facts">
+    </section>
+    <section class="card c5"><h2>More numbers</h2><div class="facts">
         <div title="Stage 4 and mastered words: you recalled the English word from Japanese"><span>Can recall from Japanese</span><b>${num(st.active)}</b></div>
         <div><span>Seen so far</span><b>${num(st.seen)}</b></div>
         <div><span>Learned so far</span><b>${num(st.learning + st.mastered)}</b></div>
         <div><span>Mastered</span><b>${num(st.mastered)}</b></div>
         <div><span>Phrases learned</span><b>${num(st.phrase)}</b></div>
         <div><span>Phrasal verbs learned</span><b>${num(st.phrasal)}</b></div>
-        ${LADDER.some(l => st.ladder[l]) ? `<div style="grid-column:1/-1"><span>Easy words left (new words come in this order)</span><b>${LADDER.map(l => `${l} ${num(st.ladder[l])}`).join(" · ")}</b></div>` : ""}
+        ${LADDER.some(l => st.ladder[l]) ? `<div class="wide"><span>Easy words left (new words come in this order)</span><b>${LADDER.map(l => `${l} ${num(st.ladder[l])}`).join(" · ")}</b></div>` : ""}
       </div>
-    </section>
-    <section class="card c5"><h2>Learning stages</h2>
-      ${[1, 2, 3, 4].map(s => stRow(`Stage ${s}`, `next in ${IV[s]} days`, st.stage[s], st)).join("")}
-      ${stRow("Mastered", "", st.mastered, st)}
-      ${st.known ? `<div class="sub" style="margin-top:8px">+ ${num(st.known)} words you already knew</div>` : ""}
-      <h2 style="margin-top:18px">Words seen · last 14 days</h2><div class="chart" id="ch-d"></div>
     </section>
   </div>`;
   renderStart();
@@ -844,7 +988,7 @@ function renderHome() {
 function stRow(name, note, n, st) {
   const max = Math.max(1, st.mastered, ...st.stage);
   return `<div class="strow"><span class="lab">${name}${note ? ` <small>· ${note}</small>` : ""}</span>
-    <span class="stbar"><i style="width:${n / max * 78}%"></i><b>${num(n)}</b></span></div>`;
+    <span class="stbar"><i${note ? "" : ' class="m"'} style="width:${n / max * 78}%"></i><b>${num(n)}</b></span></div>`;
 }
 function renderStart() {
   const el = $("#startcard");
@@ -852,10 +996,10 @@ function renderStart() {
   if (S.cur) {
     const N = S.cur.items.length, known = S.cur.marks.filter(Boolean).length;
     el.innerHTML = `<h2>Drill in progress</h2>
-      <div class="bigt">Card ${Math.min(S.cur.i + 1, N)} of ${N}</div>
-      <div class="sub">${known} marked so far${S.cur.date !== today() ? ` · started ${fmtDay(S.cur.date)}` : ""}</div>
-      <div class="chips" style="margin-top:14px"><button class="primary big" data-act="continue">Continue <kbd>Enter</kbd></button>
-      <button data-act="finish-now">Finish &amp; save now</button></div>`;
+      <div class="sgrid"><div class="sl"><div class="bigt">Card ${Math.min(S.cur.i + 1, N)} of ${N}</div>
+      <div class="sub">${known} marked so far${S.cur.date !== today() ? ` · started ${fmtDay(S.cur.date)}` : ""}</div></div>
+      <div class="chips"><button class="primary big" data-act="continue">Continue <kbd>Enter</kbd></button>
+      <button data-act="finish-now">Finish &amp; save now</button></div></div>`;
     return;
   }
   const n = S.set.n || 30, pv = pick(n).seq;
@@ -865,11 +1009,11 @@ function renderStart() {
   pv.filter(x => x.why === "new").forEach(x => { lv[x.e.lv] = (lv[x.e.lv] || 0) + 1; });
   const lvs = LEVELS.filter(l => lv[l]).map(l => `${l} ${lv[l]}`).join(" · ");
   el.innerHTML = `<h2>Start a drill</h2>
-    <div class="chips">${SIZES.map(x => `<button class="chip${x === n ? " on" : ""}" data-act="size" data-n="${x}">${x}</button>`).join("")}
+    <div class="sgrid"><div class="sl"><div class="chips">${SIZES.map(x => `<button class="chip${x === n ? " on" : ""}" data-act="size" data-n="${x}">${x}</button>`).join("")}
       <input type="number" id="nsize" min="1" max="500" placeholder="other" value="${SIZES.includes(n) ? "" : n}" aria-label="Number of words"></div>
-    <button class="primary big" data-act="start"${pv.length ? "" : " disabled"}>Start ${pv.length} words <kbd>Enter</kbd></button>
-    <div class="sub" style="margin-top:12px">${pv.length ? `This drill: <b>${rev}</b> review${rev !== 1 ? "s" : ""}${rec ? ` (${rec} JA → EN)` : ""} · <b>${pv.length - rev}</b> new${lvs ? ` (${lvs})` : ""}`
-      : "No more words for today — every word left was already shown today. Come back tomorrow."}</div>`;
+    <div class="sub">${pv.length ? `This drill: <b>${rev}</b> review${rev !== 1 ? "s" : ""}${rec ? ` (${rec} JA → EN)` : ""} · <b>${pv.length - rev}</b> new${lvs ? ` (${lvs})` : ""}`
+      : "No more words for today — every word left was already shown today. Come back tomorrow."}</div></div>
+    <button class="primary big" data-act="start"${pv.length ? "" : " disabled"}>Start ${pv.length} words <kbd>Enter</kbd></button></div>`;
 }
 function drawCharts() {
   const T = today(), v = computeV(), li = levelInfo(v);
@@ -888,7 +1032,7 @@ function ticks(lo, hi, n) {
 }
 function drawLine(el, pts, ref) {
   if (pts.length < 2) { el.innerHTML = `<p class="empty">Your vocabulary size is plotted here after your first drills.</p>`; return; }
-  const W = Math.max(280, el.clientWidth), H = 220, m = {l: 46, r: 58, t: 14, b: 26};
+  const W = Math.max(280, el.clientWidth), H = W >= 480 ? 300 : 220, m = {l: 46, r: 58, t: 14, b: 26};
   const x0 = pts[0][0], span = Math.max(1, dayDiff(x0, pts[pts.length - 1][0])), vals = pts.map(p => p[1]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const showRef = ref && ref.v > hi && ref.v - hi <= Math.max(60, (hi - lo) * 0.8);
@@ -901,12 +1045,15 @@ function drawLine(el, pts, ref) {
   const nx = Math.min(W < 440 ? 3 : 5, span + 1), xt = [];
   for (let i = 0; i < nx; i++) { const d = addDays(x0, Math.round(span * i / Math.max(1, nx - 1))); if (!xt.includes(d)) xt.push(d); }
   const end = pts[pts.length - 1];
+  const lineD = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ");
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Vocabulary size over time: ${num(pts[0][1])} on ${fmtDay(x0)}, ${num(end[1])} on ${fmtDay(end[0])}">
     ${tk.map(t => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${num(t)}</text>`).join("")}
     ${showRef ? `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(ref.v)}" y2="${Y(ref.v)}"/><text x="${m.l + 6}" y="${Y(ref.v) - 5}">${esc(ref.label)}</text>` : ""}
     <line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>
     ${xt.map((d, i) => `<text x="${X(d)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === xt.length - 1 ? "end" : "middle"}">${fmtDay(d)}</text>`).join("")}
-    <path class="line" d="${pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ")}"/>
+    <defs><linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop class="a0" offset="0"/><stop class="a1" offset="1"/></linearGradient></defs>
+    <path class="area" d="${lineD} L${X(end[0]).toFixed(1)} ${H - m.b} L${X(x0).toFixed(1)} ${H - m.b} Z"/>
+    <path class="line" d="${lineD}"/>
     <line class="cross" id="cv-x" y1="${m.t}" y2="${H - m.b}" hidden/>
     <circle class="dot" cx="${X(end[0])}" cy="${Y(end[1])}" r="5"/>
     <circle class="dot" id="cv-d" r="5" hidden/>
@@ -1010,17 +1157,17 @@ function listItem(x) {
         <span class="mean${shownAll ? "" : " hidden"}"><span>${esc(x.w)}</span></span></div>
       <div class="q ex">${x.b ? "e.g. " + gaps(x.b) : "hint: " + gaps(hint(x.w))}</div>
       <div class="ans">
-        <div class="head"><span class="word">${esc(x.w)}</span><button class="say" title="Listen">🔊</button><span class="pron">${esc(x.p)}</span></div>
-        <div class="ex">e.g. ${esc(x.e)} <button class="say" title="Listen">🔊</button></div>${x.ej ? `<div class="ej">${esc(x.ej)}</div>` : ""}
+        <div class="head"><span class="word">${esc(x.w)}</span><button class="say" title="Listen">${SPK}</button><span class="pron">${esc(x.p)}</span></div>
+        <div class="ex">e.g. ${esc(x.e)} <button class="say" title="Listen">${SPK}</button></div>${x.ej ? `<div class="ej">${esc(x.ej)}</div>` : ""}
       </div>${src}
     </div>
   </div>` : `
   <div class="item${shownAll ? " open" : ""}" data-i="${x.idx}">${checks}
     <div class="body">
-      <div class="head"><span class="num">${x.n}.</span><span class="word">${esc(x.w)}</span><button class="say" title="Listen">🔊</button>
+      <div class="head"><span class="num">${x.n}.</span><span class="word">${esc(x.w)}</span><button class="say" title="Listen">${SPK}</button>
         <span class="mean${shownAll ? "" : " hidden"}"><span>${esc(x.m)}</span></span></div>
       <div class="pron">${esc(x.p)}</div>
-      <div class="ex">e.g. ${esc(x.e)} <button class="say" title="Listen">🔊</button></div>${x.ej ? `<div class="ej">${esc(x.ej)}</div>` : ""}${src}
+      <div class="ex">e.g. ${esc(x.e)} <button class="say" title="Listen">${SPK}</button></div>${x.ej ? `<div class="ej">${esc(x.ej)}</div>` : ""}${src}
     </div>
   </div>`;
 }
@@ -1066,15 +1213,15 @@ function renderCard() {
       <div class="cex q">${x.b ? "e.g. " + gaps(x.b) : "hint: " + gaps(hint(x.w))}</div>
       <div class="cshow" data-act="show">Say the English word, then press Space</div>
       <div class="chid">
-        <div class="cword" data-act="word">${esc(x.w)} 🔊</div>
+        <div class="cword" data-act="word">${esc(x.w)} ${SPK}</div>
         <div class="cpron">${esc(x.p)}</div>
-        <div class="cex" data-act="ex">e.g. ${esc(x.e)} 🔊</div>${x.ej ? `<div class="cej">${esc(x.ej)}</div>` : ""}${src}
+        <div class="cex" data-act="ex">e.g. ${esc(x.e)} ${SPK}</div>${x.ej ? `<div class="cej">${esc(x.ej)}</div>` : ""}${src}
       </div>` : `${meta}
-      <div class="cword" data-act="word">${esc(x.w)} 🔊</div>
+      <div class="cword" data-act="word">${esc(x.w)} ${SPK}</div>
       <div class="cpron">${esc(x.p)}</div>
       <div class="cshow" data-act="show">Space: show meaning</div>
       <div class="chid"><div class="cmean">${esc(x.m)}</div></div>
-      <div class="cex" data-act="ex">e.g. ${esc(x.e)} 🔊</div>${x.ej ? `<div class="chid cej">${esc(x.ej)}</div>` : ""}${src}`;
+      <div class="cex" data-act="ex">e.g. ${esc(x.e)} ${SPK}</div>${x.ej ? `<div class="chid cej">${esc(x.ej)}</div>` : ""}${src}`;
   box.innerHTML = progHtml() + `<div class="cbox${opened ? " open" : ""}${mk === 2 ? " mon" : mk === 1 ? " on" : ""}">${body}
       <div class="cmark">${mk === 2 ? "★ marked: master" : mk === 1 ? "✓ marked: know" : ""}</div>
       <div class="cnote"></div>
@@ -1159,15 +1306,15 @@ function renderReport() {
         ${L.missed.length ? `<h2 style="margin-top:14px">Not yet (${L.missed.length}) — these come back</h2><div class="sub">${L.missed.map(esc).join(", ")}</div>` : ""}
       </section>
       <section class="card c5"><h2>Vocabulary</h2>
-        <div><span class="hero">~${num(v)}<small>words</small></span> <span class="badge">${li.name}</span></div>
-        ${li.hi === null ? "" : `<div class="meter"><i style="width:${Math.max(0, (v - li.lo) / (li.hi - li.lo) * 100)}%"></i></div>
+        <div class="hrow"><div class="hero sm"><i>~</i>${num(v)}<small>words</small></div><span class="badge">${li.name}</span></div>
+        ${li.hi === null ? "" : `<div class="meter thin"><i style="width:${Math.max(0, (v - li.lo) / (li.hi - li.lo) * 100)}%"></i></div>
         <div class="sub"><b>${num(li.hi - v)}</b> words to ${li.next} (${num(li.hi)})</div>`}
-        <h2 style="margin-top:16px">Seen today</h2>
+        <h2 style="margin-top:22px">Seen today</h2>
         <div class="tile"><div class="val">${num(st.seenToday)} <small>/ ${goal}</small></div></div>
-        <div class="meter ok"><i style="width:${Math.min(100, st.seenToday / goal * 100)}%"></i></div>
+        <div class="meter thin ok"><i style="width:${Math.min(100, st.seenToday / goal * 100)}%"></i></div>
       </section>
       <section class="card c12"><h2>Report</h2><pre class="report">${esc(L.lines.join("\n"))}</pre>
-        <div class="chips" style="margin:14px 0 0"><button class="primary big" data-act="start">Next drill · ${S.set.n} words</button>
+        <div class="chips" style="margin:16px 0 0"><button class="primary big" data-act="start">Next drill · ${S.set.n} words</button>
         <button class="big" data-act="home">Home</button><button data-act="copy-report">Copy report</button></div>
       </section>
     </div>`;
@@ -1253,9 +1400,9 @@ function openWord(k) {
   const dd = s === "learning" && r[1] ? dueDay(r) : "";
   const kind = (e.fl & 1) ? "phrasal verb" : (e.fl & 2) ? "phrase" : "word";
   d.innerHTML = `<div class="cmeta">${e.lv || "–"} · ${e.c} · ${kind}</div>
-    <div class="cword" data-say="${esc(e.w)}">${esc(e.w)} 🔊</div><div class="cpron">${esc(e.p)}</div>
+    <div class="cword" data-say="${esc(e.w)}">${esc(e.w)} ${SPK}</div><div class="cpron">${esc(e.p)}</div>
     <div class="cmean">${esc(e.m)}</div>
-    <div class="cex" data-say="${esc(e.e)}">e.g. ${esc(e.e)} 🔊</div>${e.ej ? `<div class="cej">${esc(e.ej)}</div>` : ""}${e.src ? `<div class="src">(${esc(e.src)})</div>` : ""}
+    <div class="cex" data-say="${esc(e.e)}">e.g. ${esc(e.e)} ${SPK}</div>${e.ej ? `<div class="cej">${esc(e.ej)}</div>` : ""}${e.src ? `<div class="src">(${esc(e.src)})</div>` : ""}
     <div class="facts">
       <div><span>Status</span><b>${{new: "Not yet", seen: "Seen, not learned", learning: `Learning · stage ${r[0]} of 4`, mastered: "★ Mastered", known: "✓ Already known"}[s]}</b></div>
       ${r[1] ? `<div><span>${s === "learning" ? "Last learned" : "Since"}</span><b>${fmtDate(r[1])}</b></div>` : ""}
