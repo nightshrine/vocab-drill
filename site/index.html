@@ -23,6 +23,7 @@
   --seen: light-dark(#9da7bf, #525a70); --learn: light-dark(#4a6ed8, #5f86f2); --mast: light-dark(#1b2c86, #c9d6ff); --blank: light-dark(#e2e2da, #2b2e36);
   --on-learn: light-dark(#ffffff, #0c1020); --on-mast: light-dark(#ffffff, #0c1020);
   --edge: light-dark(#dcdcd3, #111216); --shade: light-dark(rgba(40, 42, 52, .20), rgba(0, 0, 0, .55));
+  --late: light-dark(#b4470a, #b84d10); --good: light-dark(#17734a, #1b7c50);
   --f-ui: "Alegreya Sans", "Gill Sans", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
   --f-word: "Gentium Book Plus", "Iowan Old Style", Palatino, Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif;
   --f-ja: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
@@ -119,8 +120,18 @@ h3 { font: 700 19px/1.3 var(--f-word); margin: 0 0 10px; }
 .welcome .chip { padding: 7px 15px; }
 
 /* charts */
+/* the band that says behind or on track: its two colours are used for nothing else */
+.pace { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 24px; align-items: center; color: #fff; border-radius: 9px; padding: 13px 20px 13px 18px; margin-bottom: 14px; }
+.pace.late { background: var(--late); } .pace.good { background: var(--good); }
+.pace h2 { display: flex; align-items: center; gap: 11px; font-size: 46px; line-height: 1.1; white-space: nowrap; } .pace svg { width: .84em; height: .84em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pace .how { text-align: right; line-height: 1.3; } .pace .how b { display: block; font: 700 27px/1.15 var(--f-word); } .pace .how span { font-size: 16px; }
+.pace .gauge { grid-column: 1 / -1; position: relative; height: 11px; border-radius: 3px; background: rgba(255, 255, 255, .28); margin-top: 11px; } .pace .gauge i { position: absolute; inset: 0 auto 0 0; background: #fff; border-radius: 3px 0 0 3px; animation: grow .8s .25s cubic-bezier(.2, .8, .3, 1) backwards; }
+.pace .gauge u { position: absolute; top: -4px; width: 4px; height: 19px; margin-left: -4px; background: #fff; box-shadow: 0 0 0 2px var(--late); } .pace.good .gauge u { box-shadow: 0 0 0 2px var(--good); }
+.pace .ends { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; font-size: 17px; margin-top: 5px; } .pace .ends b { font-weight: 800; }
+.closer { margin: 0; font-size: 18px; } @keyframes grow { from { width: 0; } }
+.chart .fore.late { stroke: light-dark(var(--late), #f08a45); } .chart .fore.good { stroke: light-dark(var(--good), #45b983); }
 .chead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 24px; }
-.chead > div:first-child { flex: 1 1 330px; }
+.chead > div:first-child { flex: 1 1 330px; } .pace + .chead > div:first-child { flex-basis: 190px; } .pace + .chead { align-items: center; } .pace + .chead p { margin: 0; line-height: 1.35; }
 .chead p { margin: 3px 0 0; }
 .switch { display: flex; border: 1px solid var(--line); border-radius: 6px; background: var(--page); overflow: hidden; }
 .switch button { border: 0; border-radius: 0; background: transparent; padding: 5px 12px; font-size: 16px; }
@@ -365,7 +376,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
   .strip .going h3, .strip .going .bigt, .strip .going .sub { grid-column: 1 / 3 !important; } .strip #startcard.going { row-gap: 1px; } .strip #startcard.going .bigt { font-size: 27px; margin: 0; }
   .strip #startcard.going .big { grid-row: 1 / 3; } .strip #startcard.going .plain { grid-column: 3; grid-row: 3; margin: 0; padding: 4px; }
 }
-@media (max-height: 780px) and (min-width: 1001px) { .pyr { --u: 42px; } .phead { margin-bottom: 14px; } .phead .count { font-size: 88px; } .lead { row-gap: 22px; } }
+@media (max-height: 780px) and (min-width: 1001px) { .pace { padding-block: 8px 9px; margin-bottom: 9px; } .pace h2 { font-size: 38px; } .pace .how b { font-size: 23px; } .pace .gauge { margin-top: 7px; } .pyr { --u: 42px; } .phead { margin-bottom: 14px; } .phead .count { font-size: 88px; } .lead { row-gap: 22px; } }
 @media (max-height: 890px) and (min-width: 721px) {   /* a laptop with a short window: the buttons stay above the footer */
   .drilling main.wrap { padding-top: 14px; } .ticks { margin: 12px 0 5px; } .cline { margin-bottom: 8px; }
   .stagebox .wcard { padding-top: 16px; padding-bottom: 18px; } .stagebox .cword { margin-top: 2px; } .stagebox .wcard > .cword:not(.l2):not(.l3) { font-size: 58px; } .stagebox .cja { font-size: 34px; margin-top: 6px; }
@@ -384,6 +395,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
   .phead { display: block; margin-bottom: 18px; } .phead .count { font-size: 88px; margin-bottom: 6px; } .pyr { --u: 42px; } .tier, .tier .ink { gap: 8px; } .tier span { font-size: 15px; } .tier.now span { font-size: 18px; } .tier em { font-size: 13px; padding: 3px 5px 4px; }
   .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 0; } .figs > div { padding: 0 0 0 16px; } .figs > div:nth-child(odd) { padding-left: 0; border-left: 0; }
   .rlead .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rlead .figs > div:nth-child(n) { padding-left: 12px; border-left: 1px solid var(--line); } .rlead .figs > div:first-child { padding-left: 0; border-left: 0; }
+  .pace { grid-template-columns: minmax(0, 1fr); padding: 12px 15px; } .pace h2 { font-size: 40px; } .pace .how { text-align: left; } .pace .how b { font-size: 24px; } .pace .ends { font-size: 16px; }
   .tnum b { font-size: 60px; } .tnum span { font-size: 20px; } .seal { font-size: 34px; padding: 10px 18px 12px; } .seal.small { font-size: 16px; padding: 5px 8px 6px; } .rlead .figs > div { gap: 6px; }
   .switch { width: 100%; } .switch button { flex: 1; padding: 7px 2px; font-size: 15px; white-space: nowrap; }
   .mrow { grid-template-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 18px; } .mlv { display: flex; align-items: baseline; gap: 12px; }
@@ -985,14 +997,33 @@ const range = () => { const r = route === "report" ? lookBack : String(S.set.ran
 // the edges of a stack of n cards out of N (a stack of 180 is thicker than a stack of 10)
 const stack = n => { const k = n <= 0 ? 0 : Math.min(9, 1 + Math.floor(n / 20)); return Array.from({length: k * 2}, (_, i) => `${i + 1}px ${i + 1}px 0 ${i % 2 ? "var(--line)" : "var(--page)"}`).join(", ") || "0 0 0 transparent"; };
 
+// ---------- behind or on track: the first thing to see about the goal ----------
+function goalStatus(v, T) {
+  if (!hasGoal() || v >= S.set.target) return null;
+  const left = dayDiff(T, S.set.targetDate), need = (S.set.target - v) / left, p = Math.max(0, pace(v, T)), e = eta(v, S.set.target, T);
+  return {ok: p >= need, need, p, left, when: e ? e.when : null, late: e ? dayDiff(S.set.targetDate, e.when) : null, by: v + p * left};
+}
+function spell(d) {   // a number of days, in the unit that is easiest to feel
+  const [n, w] = d < 14 ? [d, "day"] : d < 60 ? [Math.round(d / 7), "week"] : d < 730 ? [Math.round(d / 30.4), "month"] : [Math.round(d / 365), "year"];
+  return `${n} ${w}${n !== 1 ? "s" : ""}`;
+}
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.800 2.600"/></svg>', CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.400l3.100 3.100 6-6.600"/></svg>';
+function paceHtml(g, back) {
+  const goal = `${num(S.set.target)} words`, by = fmtDate(S.set.targetDate), top = Math.max(g.need, g.p), pc = x => (x / top * 100).toFixed(1) + "%";
+  const how = g.ok ? (g.late < 0 ? `${spell(-g.late)} early` : "right on time") : g.when ? `${spell(g.late)} late` : "no gain in 7 days";
+  const line = g.when ? `At this pace: ${goal} on ${fmtDate(g.when)}` : `Your goal: ${goal} by ${by}`;
+  return `<div class="pace ${g.ok ? "good" : "late"} nums"><h2>${g.ok ? CHECK : CLOCK}${g.ok ? (back ? "Back on track" : "On track") : "Behind"}</h2>
+    <div class="how"><b>${how}</b><span>${line}</span></div>
+    <div class="gauge"><i style="width:${pc(g.p)}"></i><u style="left:${pc(g.need)}"></u></div>
+    <div class="ends">${g.ok ? `<span>Needed <b>+${Math.floor(g.need)}</b> a day</span><span>Your pace <b>+${Math.ceil(g.p)}</b> a day</span>`
+      : `<span>Your pace <b>+${Math.floor(g.p)}</b> a day</span><span>Needed <b>+${Math.ceil(g.need)}</b> a day</span>`}</div></div>`;
+}
 function growthText(v, T, p) {   // what the chart says, in words
   if (!(S.set.target > 0) || !S.set.targetDate) return ["Vocabulary over time", p > 0 ? `+${p.toFixed(0)} words a day over the last 7 days` : ""];
-  const left = dayDiff(T, S.set.targetDate), need = left > 0 ? (S.set.target - v) / left : 0, by = fmtDate(S.set.targetDate);
+  const left = dayDiff(T, S.set.targetDate), by = fmtDate(S.set.targetDate);
   if (v >= S.set.target) return [`Goal reached: ${num(S.set.target)} words`, `You planned it for ${by}.`];
   if (left <= 0) return [`The goal date has passed, with ${num(S.set.target - v)} words to go`, `The goal was ${num(S.set.target)} by ${by}. You can set a new date in Settings.`];
-  const pc = Math.floor(v / S.set.target * 100);
-  return [p >= need ? `On track for ${num(S.set.target)} words by ${by}` : `Behind: at this pace, ${num(v + Math.max(0, p) * left)} words by ${by}`,
-    `The goal is <b>${num(S.set.target)}</b>, and you are ${pc}% of the way. It takes <b>+${Math.max(0, need).toFixed(0)}</b> a day from here; the last 7 days gave <b>${p >= 0 ? "+" : "−"}${Math.abs(p).toFixed(0)}</b>.`];
+  return ["", ""];   // the band above the chart says it
 }
 // ---------- the pyramid: one tier for each level by vocabulary size ----------
 // Finished tiers are solid, the tier you are in fills up from the left, and today's words are the red slice at its edge.
@@ -1033,7 +1064,7 @@ function renderHome() {
   const dToday = before.length ? v - before[before.length - 1][1] : (S.log.length ? v : 0);
   const p = pace(v, T), e = li.hi === null ? null : eta(v, li.hi, T);
   const fresh = !Object.keys(S.w).length && !S.cur;
-  const [gTitle, gSub] = growthText(v, T, p);
+  const [gTitle, gSub] = growthText(v, T, p), gs = goalStatus(v, T);
   const gain = before.length ? Math.max(0, dToday) : 0;
 
   $("#view").innerHTML = `
@@ -1059,7 +1090,8 @@ function renderHome() {
       ${pyramidHtml(v, gain)}
     </section>
     <section class="grow">
-      <div class="chead"><div><h2>${gTitle}</h2>${gSub ? `<p class="sub nums">${gSub}</p>` : ""}</div>
+      ${gs ? paceHtml(gs) : ""}
+      <div class="chead"><div>${gs ? `<p class="sub nums">Goal: <b>${num(S.set.target)}</b> by ${fmtDate(S.set.targetDate)}.<br>${gs.ok ? `At this pace: <b>${num(gs.by)}</b>.` : `At this pace: only <b>${num(gs.by)}</b>.`}</p>` : `<h2>${gTitle}</h2>${gSub ? `<p class="sub nums">${gSub}</p>` : ""}`}</div>
         <div class="switch" id="ranges" role="group" aria-label="Period">${rangeButtons()}</div></div>
       <div class="chart" id="growth"></div>
     </section>
@@ -1162,7 +1194,7 @@ function drawGrowth() {
   const prev = log.filter(x => x[0] < from).pop();
   if (prev && pts.length && pts[0][0] > from) pts = [[from, prev[1] + (pts[0][1] - prev[1]) * dayDiff(prev[0], from) / dayDiff(prev[0], pts[0][0])]].concat(pts);
 
-  const W = Math.max(300, el.clientWidth), small = W < 520, m = {l: 48, r: 38, t: 26}, h1 = small ? 190 : innerHeight < 780 ? 146 : 246, y2 = m.t + h1 + 46, h2 = small ? 54 : 70, H = y2 + h2 + 26;
+  const W = Math.max(300, el.clientWidth), small = W < 520, m = {l: 48, r: 38, t: 26}, h1 = small ? 190 : innerHeight < 780 ? 112 : 196, y2 = m.t + h1 + 46, h2 = small ? 54 : 70, H = y2 + h2 + 26;
   const band = (W - m.l - m.r) / span, X = d => m.l + band * (dayDiff(from, d) + .5);
   const vals = pts.map(x => x[1]);
   if (rg === "goal") vals.push(target, Math.min(fv, target * 1.15));
@@ -1198,7 +1230,7 @@ function drawGrowth() {
     ${lvls.map(t => `<line class="lvl" x1="${m.l}" x2="${W - m.r}" y1="${Y(t.lo)}" y2="${Y(t.lo)}"/><text x="${W - m.r + 8}" y="${Y(t.lo) + 5}">${t.name}</text>`).join("")}
     ${pts.length > 1 ? `<path class="area" d="${path} L${xT.toFixed(1)} ${m.t + h1} L${X(pts[0][0]).toFixed(1)} ${m.t + h1} Z"/>` : ""}
     ${ahead ? `<line class="need" x1="${xT}" y1="${yT}" x2="${X(to)}" y2="${Y(target)}"/>
-      ${p > 0 ? `<line class="fore" x1="${xT}" y1="${yT}" x2="${fv <= hi ? X(to) : xT + (X(to) - xT) * (hi - v) / (fv - v)}" y2="${Y(Math.min(fv, hi))}"/>` : ""}
+      ${p > 0 ? `<line class="fore ${fv >= target ? "good" : "late"}" x1="${xT}" y1="${yT}" x2="${fv <= hi ? X(to) : xT + (X(to) - xT) * (hi - v) / (fv - v)}" y2="${Y(Math.min(fv, hi))}"/>` : ""}
       <circle class="aim" cx="${X(to)}" cy="${Y(target)}" r="5"/>
       <text class="strong" x="${X(to) - 12}" y="${Y(target) - 9}" text-anchor="end">goal ${num(target)}</text>
       ${p > 0 && fv < target ? `<text x="${X(to)}" y="${labelY}" text-anchor="end">${num(fv)} at this pace</text>` : ""}` : ""}
@@ -1519,9 +1551,9 @@ function renderReport() {
   const g0 = v0 - base, g1 = v1 - base, rest = share - g1, sgn = x => (x < 0 ? "−" : "+") + num(Math.abs(x));
   const more = g1 > 0 && rest > 0 ? Math.max(5, Math.ceil(rest * st.seenToday / g1 / 5) * 5) : 0;
   const say = !share ? "" : rest > 0 ? `<b>${num(rest)} more</b> to reach today's share of your goal.${more && more <= 500 ? ` That is about ${more} more cards like these.` : ""}`
-    : `Today's share of your goal is done${rest < 0 ? `, and you are <b>${num(-rest)} ahead</b>` : ""}.`;
-  const left = share ? dayDiff(T, S.set.targetDate) : 0, at = v => v + Math.max(0, pace(v, T)) * left;
-  const far = share ? `At this pace you will know <b>${num(at(v1))}</b> words by ${fmtDate(S.set.targetDate)}${at(v1) - at(v0) >= 1 ? `, <b>${num(at(v1) - at(v0))}</b> more than before this drill` : ""}. Your goal is ${num(S.set.target)}.` : "";
+    : `Today's share of your goal is done${rest < 0 ? `, with <b>${num(-rest)} extra</b>` : ""}.`;
+  const s0 = share ? goalStatus(v0, T) : null, s1 = share ? goalStatus(v1, T) : null, back = !!(s0 && s1 && !s0.ok && s1.ok);
+  const sooner = s0 && s1 && s0.when && s1.when ? dayDiff(s1.when, s0.when) : 0;
   const reached = S.set.target > 0 && v0 < S.set.target && v1 >= S.set.target ? "Goal reached" : levelInfo(v1).i > levelInfo(v0).i ? `${levelInfo(v1).name} reached` : "";
   const shareDone = share > 0 && g0 < share && g1 >= share;
   const top = Math.max(share, g1, 1) * (g1 > share ? 1.04 : 1), pc = x => Math.max(0, Math.min(100, x / top * 100)).toFixed(2) + "%";
@@ -1539,7 +1571,7 @@ function renderReport() {
         <div class="tnum"><b id="tcnt"></b><span>words ${isToday ? "today" : `in the drill on ${fmtDay(L.date)}`}</span>${shareDone ? '<div class="seal small later">Done for today</div>' : ""}</div>
         ${share ? `<div class="share"><div class="bar"><i class="k-l" style="width:${pc(g0)}"></i><i class="k-h" id="sbar"></i></div>
           <div class="mark" style="left:${pc(share)}"><span>today's share: ${num(share)}</span></div></div>
-          <p class="tsay later">${say}</p><p class="sub later">${far}</p>` : ""}
+          <p class="tsay later">${say}</p>${s1 ? `<div class="later">${paceHtml(s1, back)}${sooner > 0 ? `<p class="closer">This drill brought your goal <b>${spell(sooner)} closer</b>.</p>` : ""}</div>` : ""}` : ""}
         ${L.rows ? ticksHtml(L.rows.map(r => r[1]), Infinity) : ""}
         <div class="figs">
           <div><div class="val">${got.length}</div><div class="sub"><i class="st k-l"></i>know</div></div>
@@ -1578,7 +1610,7 @@ function renderReport() {
     return show(v1);
   }
   show(v0);
-  pour(slips, v0, v1, show, (reached ? 2 : 0) + (shareDone ? 1 : 0) + (L.celebrate ? 1 : 0));
+  pour(slips, v0, v1, show, (reached ? 2 : 0) + (shareDone ? 1 : 0) + (back ? 1 : 0) + (L.celebrate ? 1 : 0));
 }
 
 function drawIn(el) {   // the chart draws itself when it comes on the screen
