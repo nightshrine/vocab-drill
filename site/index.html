@@ -137,6 +137,9 @@ h3 { font: 700 19px/1.3 var(--f-word); margin: 0 0 10px; }
 .chart .fore { stroke: var(--learn); stroke-width: 2.5; stroke-dasharray: 1 6; stroke-linecap: round; }
 .chart .need { stroke: var(--sub); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart .area { fill: var(--learn); opacity: .1; }
+.chart.hold svg { opacity: 0; } .chart.draw .line { stroke-dasharray: 1; animation: line 1.3s cubic-bezier(.4, 0, .2, 1) backwards; } .chart.draw .col { transform-box: fill-box; transform-origin: 50% 100%; animation: col .7s cubic-bezier(.2, .8, .3, 1) backwards; }
+.chart.draw .area, .chart.draw .dot, .chart.draw .strong { animation: seen .5s 1s backwards; }
+@keyframes line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes col { from { transform: scaleY(0); } } @keyframes seen { from { opacity: 0; } }
 .chart .dot { fill: var(--learn); stroke: var(--bg); stroke-width: 2; }
 .chart .aim { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
 .chart .col { fill: var(--learn); } .chart .col.off { fill: var(--seen); }
@@ -315,7 +318,6 @@ footer .bar { display: flex; align-items: center; gap: 12px; padding-block: 9px;
 .idx span { font: 400 15px/1.4 var(--f-jas); color: var(--sub); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .idx small { flex: none; font-size: 14px; color: var(--sub); font-variant-numeric: lining-nums tabular-nums; }
 .idx button:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-pre.report { font: 14px/1.6 var(--f-mono); overflow-x: auto; margin: 10px 0 0; white-space: pre; background: var(--page); border-radius: 6px; padding: 16px 18px; }
 
 /* ---------- words ---------- */
 .wtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -967,7 +969,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", render);
-function repaint() { if (route === "home") { drawGrowth(); drawMap(); } if (route === "report") drawMap(); if (route === "words") paintWords(); }
+function repaint() { if (route === "home") { drawGrowth(); drawMap(); } if (route === "report") { drawGrowth(); drawMap(); } if (route === "words") paintWords(); }
 let rsz = null;
 window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(repaint, 120); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyTheme(); repaint(); });
@@ -978,7 +980,8 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { ap
 const SIZES = [10, 20, 30, 45, 60, 90, 180];
 const RANGES = [["goal", "To goal"], ["14", "2 weeks"], ["30", "1 month"], ["90", "3 months"], ["all", "All"]];
 const hasGoal = () => S.set.target > 0 && !!S.set.targetDate && dayDiff(today(), S.set.targetDate) > 0;
-const range = () => { const r = String(S.set.range || "goal"); return r === "goal" && !hasGoal() ? "all" : r; };
+let lookBack = "all";   // the period on the report, which looks back; the one on the home page is saved
+const range = () => { const r = route === "report" ? lookBack : String(S.set.range || "goal"); return r === "goal" && !hasGoal() ? "all" : r; };
 // the edges of a stack of n cards out of N (a stack of 180 is thicker than a stack of 10)
 const stack = n => { const k = n <= 0 ? 0 : Math.min(9, 1 + Math.floor(n / 20)); return Array.from({length: k * 2}, (_, i) => `${i + 1}px ${i + 1}px 0 ${i % 2 ? "var(--line)" : "var(--page)"}`).join(", ") || "0 0 0 transparent"; };
 
@@ -1199,7 +1202,7 @@ function drawGrowth() {
       <circle class="aim" cx="${X(to)}" cy="${Y(target)}" r="5"/>
       <text class="strong" x="${X(to) - 12}" y="${Y(target) - 9}" text-anchor="end">goal ${num(target)}</text>
       ${p > 0 && fv < target ? `<text x="${X(to)}" y="${labelY}" text-anchor="end">${num(fv)} at this pace</text>` : ""}` : ""}
-    ${pts.length > 1 ? `<path class="line" d="${path}"/>` : ""}
+    ${pts.length > 1 ? `<path class="line" pathLength="1" d="${path}"/>` : ""}
     <circle class="dot" cx="${xT}" cy="${yT}" r="5.500"/>
     <text class="strong" x="${xT - (rg === "goal" ? 8 : 0)}" y="${yT - 13}" text-anchor="end">${num(v)}</text>
     <text x="${m.l}" y="${y2 - 12}">Words seen a day${every > 1 ? ", weekly average" : ""}</text>
@@ -1522,6 +1525,7 @@ function renderReport() {
   const reached = S.set.target > 0 && v0 < S.set.target && v1 >= S.set.target ? "Goal reached" : levelInfo(v1).i > levelInfo(v0).i ? `${levelInfo(v1).name} reached` : "";
   const shareDone = share > 0 && g0 < share && g1 >= share;
   const top = Math.max(share, g1, 1) * (g1 > share ? 1.04 : 1), pc = x => Math.max(0, Math.min(100, x / top * 100)).toFixed(2) + "%";
+  const first = S.log[0], [sinceT, sinceS] = first && first[0] < T ? [`${sgn(st.v - first[1])} words since ${fmtDate(first[0])}`, `You started at <b>${num(first[1])}</b> and you know <b>${num(st.v)}</b> now.`] : ["Vocabulary over time", ""];
   $("#view").innerHTML = `
     ${L.celebrate ? `<div class="cele">Daily goal reached: ${num(L.seen)} words seen today. Great work.</div>` : ""}
     <div class="lead rlead${play ? " wait" : ""}">
@@ -1551,7 +1555,9 @@ function renderReport() {
     ${not.length ? `<section class="block"><h2>Not yet: ${not.length} word${not.length !== 1 ? "s" : ""} that will come back</h2>${idx(not)}</section>` : ""}
     ${mas.length ? `<section class="block"><h2>Mastered: ${mas.length}</h2>${idx(mas)}</section>` : ""}
     <section class="block"><h2>Learned: ${got.length}</h2>${idx(got)}</section>
-    <section class="block"><div class="chead"><h2>Report</h2><button data-act="copy-report">Copy report</button></div><pre class="report">${esc(L.lines.join("\n"))}</pre></section>`;
+    <section class="block"><div class="chead"><div><h2>${sinceT}</h2>${sinceS ? `<p class="sub nums">${sinceS}</p>` : ""}</div>
+      <div class="switch" id="ranges" role="group" aria-label="Period">${rangeButtons()}</div></div>
+      <div class="chart" id="growth"></div></section>`;
   const show = v => {   // everything that moves with the vocabulary size
     const li = levelInfo(v);
     $("#cnt").textContent = num(v); $("#lvn").textContent = li.name; $("#tcnt").textContent = sgn(v - base);
@@ -1561,6 +1567,8 @@ function renderReport() {
     if (v !== v0) { const p = $("#pyr"); p.classList.add("still"); p.innerHTML = tiersHtml(v, Math.max(0, v - v0)); }
   };
   startPyramid(v1, T);
+  drawGrowth();
+  if (play) drawIn($("#growth"));
   startMap(new Set(got.concat(mas).map(r => r[0])), play);
   const lit = [...document.querySelectorAll(".rlead .ticks i")];
   const slips = play ? rows.map((r, i) => ({w: BY[r[0]].w, m: r[1], el: L.rows ? lit[L.rows.indexOf(r)] : null})).filter(s => s.m) : [];
@@ -1571,6 +1579,15 @@ function renderReport() {
   }
   show(v0);
   pour(slips, v0, v1, show, (reached ? 2 : 0) + (shareDone ? 1 : 0) + (L.celebrate ? 1 : 0));
+}
+
+function drawIn(el) {   // the chart draws itself when it comes on the screen
+  el.classList.add("hold");
+  new IntersectionObserver((es, ob) => {
+    if (!es.some(x => x.isIntersecting)) return;
+    ob.disconnect(); el.classList.replace("hold", "draw");
+    setTimeout(() => el.classList.remove("draw"), 1800);
+  }, {rootMargin: "0px 0px -120px 0px"}).observe(el);
 }
 
 // ---------- the words of the drill fly into the pyramid one by one; each one lifts the ink a little ----------
@@ -1819,7 +1836,7 @@ $("#view").addEventListener("click", ev => {
   if (!b) return;
   const a = b.dataset.act;
   if (a === "size") { S.set.n = +b.dataset.n; save(); return renderStart(); }
-  if (a === "range") { S.set.range = b.dataset.r; save(); untip(); $("#ranges").innerHTML = rangeButtons(); return drawGrowth(); }
+  if (a === "range") { if (route === "report") lookBack = b.dataset.r; else { S.set.range = b.dataset.r; save(); } untip(); $("#ranges").innerHTML = rangeButtons(); return drawGrowth(); }
   if (a === "level") { Object.assign(WF, {q: "", st: "all", lv: b.dataset.lv, cat: "all", kind: "all"}); return go("words"); }
   if (a === "start") return begin();
   if (a === "continue") return resume();
@@ -1827,7 +1844,6 @@ $("#view").addEventListener("click", ev => {
   if (a === "place") return twoStep(b, "place" + b.dataset.n, () => place(+b.dataset.n));
   if (a === "home") return go("home");
   if (a === "replay") { fresh = true; return render(); }
-  if (a === "copy-report") return copy(S.last.lines.join("\n")).then(ok => toast(ok ? "Report copied." : "Copy failed."));
   if (a === "export") {
     save(true);
     const el = document.createElement("a");
