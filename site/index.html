@@ -225,12 +225,12 @@ th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 .cline .msg { color: var(--ink); font-weight: 700; }
 .stagebox { perspective: 1700px; }
 .stagebox .wcard { min-height: min(456px, calc(100vh - 356px)); padding: 24px 38px 28px 76px; display: flex; flex-direction: column; transform-origin: 0 50%; }
-.wcard.ghost { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: turn .34s cubic-bezier(.45, .05, .75, .6) both; backface-visibility: hidden; box-shadow: 0 2px 5px var(--shade); }
+.wcard.ghost { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: turn var(--turn-t, .34s) cubic-bezier(.45, .05, .75, .6) both; backface-visibility: hidden; box-shadow: 0 2px 5px var(--shade); }
 .wcard.ghost::after { position: absolute; right: 34px; top: 20px; font: 700 26px/1 var(--f-word); padding: 9px 14px 7px; border: 3px solid; border-radius: 6px; transform: rotate(-5deg); }
 .wcard.ghost.g0::after { content: "not yet"; color: var(--sub); }
 .wcard.ghost.g1::after { content: "know"; color: var(--learn); }
 .wcard.ghost.g2::after { content: "master"; color: var(--mast); }
-.wcard.back { animation: unturn .28s cubic-bezier(.2, .6, .3, 1) both; }
+.wcard.back { animation: unturn calc(var(--turn-t, .34s) * .82) cubic-bezier(.2, .6, .3, 1) both; }
 @keyframes turn { to { transform: rotateY(-102deg); } }
 @keyframes unturn { from { transform: rotateY(-96deg); } }
 .cmeta { display: flex; align-items: center; gap: 12px; color: var(--sub); min-height: 28px; }
@@ -252,7 +252,7 @@ th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 .open .ans > .in { visibility: visible; }
 .sheet { position: absolute; inset: 8px 0 0; border-radius: 5px; background: linear-gradient(104deg, rgba(255, 255, 255, .16) 0 17%, rgba(255, 255, 255, 0) 17.3% 23%, rgba(255, 255, 255, .1) 23.3% 29%, transparent 29.3%), var(--sheet);
   color: #fff; display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; font-size: 19px; cursor: pointer; text-align: center; padding: 0 16px;
-  transition: transform .3s cubic-bezier(.5, 0, .25, 1), visibility 0s .3s; }
+  transition: transform var(--sheet-t, .3s) cubic-bezier(.5, 0, .25, 1), visibility 0s var(--sheet-t, .3s); }
 .sheet kbd { opacity: .9; }
 .ans .cword { font-size: clamp(36px, 4.6vw, 56px); margin-top: 0; } .ans .cword.l2 { font-size: clamp(30px, 3.6vw, 44px); } .ans .cword.l3 { font-size: clamp(26px, 3vw, 36px); } .ans .cex { margin-top: 8px; }
 .open .sheet { transform: translateX(103%) rotate(1.2deg); visibility: hidden; }
@@ -367,6 +367,11 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
 .set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; }
 .set label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .set label small { display: block; color: var(--sub); font-size: 15px; } .set input[type=number] { width: 6.5em; } .set select { max-width: 15em; }
+@media (min-width: 721px) { .set { align-items: start; grid-template-rows: auto 1fr; } .set .motion { grid-column: 2; grid-row: 1 / 3; } }
+.spd .rng { flex: 0 0 min(260px, 52%); } .spd input { width: 100%; margin: 0; accent-color: var(--learn); display: block; height: 24px; cursor: pointer; }
+.set .spd .rng small { display: flex; justify-content: space-between; } .spd output { color: var(--ink); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.try { padding: 22px 0 18px; border-bottom: 1px solid var(--line); } .try .ringcard { margin-right: 18px; } #tryslot { perspective: 1300px; position: relative; } #tryslot .wcard { padding-block: 16px 18px; transform-origin: 0 50%; }
+#tryslot .cword { font-size: 36px; margin-top: 0; cursor: default; } #tryslot .ans { min-height: 74px; margin-top: 8px; } #tryslot .sheet { cursor: default; } .try .acts { margin: 26px 0 0 16px; }
 .set h2 { border-bottom: 1px solid var(--rule); padding-bottom: 8px; } .set h2 + .sub { margin-top: 12px; } .set .acts { margin-top: 14px; }
 
 @media (min-width: 1001px) {   /* the start card is a wide strip under the pyramid and the chart */
@@ -861,6 +866,15 @@ function applyTheme() {
   try { if (t) localStorage.setItem("vocab-app:theme", t); else localStorage.removeItem("vocab-app:theme"); } catch (e) {}
   document.querySelector("meta[name=theme-color]").content = ink("--bg");
 }
+// ---------- how fast things move (Settings → Motion) ----------
+const SPEED = {sheetMs: 300, turnMs: 340}, SHOW = [["", "Normal"], ["fast", "Fast"], ["slow", "Slow"], ["off", "Off"]];
+const speed = k => { const x = S.set[k]; return typeof x === "number" && x >= 0 && x <= 1500 ? x : SPEED[k]; };
+const showPlays = () => !CALM.matches && S.set.show !== "off";
+function applyMotion() {
+  document.documentElement.style.setProperty("--sheet-t", speed("sheetMs") + "ms");
+  document.documentElement.style.setProperty("--turn-t", speed("turnMs") + "ms");
+}
+function applyLook() { applyTheme(); applyMotion(); }
 function ink(name) {   // the colour a variable has now, for the canvas
   const t = $("#tip"), old = t.style.color;
   t.style.color = `var(${name})`;
@@ -1426,6 +1440,15 @@ function cardHtml(x) {
     : `${meta}${word}${ex}${src}
       <div class="ans"><div class="in"><div class="cmean">${esc(x.m)}</div>${ej}${relHtml(x)}</div><div class="sheet" data-act="show">Show the meaning <kbd>Space</kbd></div></div>`;
 }
+function turnOver(old, slot, turn) {   // the old card turns over on the ring
+  if (CALM.matches || !speed("turnMs")) return;
+  old.classList.remove("back");
+  old.classList.add("ghost");
+  if (turn !== "next") old.classList.add("g" + turn);
+  old.querySelectorAll("[data-act]").forEach(b => b.removeAttribute("data-act"));
+  old.addEventListener("animationend", ev => { if (ev.target === old) old.remove(); });
+  slot.appendChild(old);
+}
 function renderCard(turn) {   // turn: 0 / 1 / 2 = the old card leaves with this mark · "next" · "back"
   const cur = S.cur, N = cur.items.length, slot = $("#slot");
   if (!slot) return;
@@ -1454,14 +1477,7 @@ function renderCard(turn) {   // turn: 0 / 1 / 2 = the old card leaves with this
       <button class="k-mast${mk === 2 ? " on" : ""}" data-act="master">Master <kbd>L</kbd></button>`;
   }
   slot.innerHTML = `<div class="wcard${opened ? " open" : ""}${turn === "back" ? " back" : ""}" style="--stack:${stack(N - at - 1)}">${body}</div>`;
-  if (old && turn !== undefined && turn !== "back" && !CALM.matches) {   // the old card turns over on the ring
-    old.classList.remove("back");
-    old.classList.add("ghost");
-    if (turn !== "next") old.classList.add("g" + turn);
-    old.querySelectorAll("[data-act]").forEach(b => b.removeAttribute("data-act"));
-    old.addEventListener("animationend", () => old.remove());
-    slot.appendChild(old);
-  }
+  if (old && turn !== undefined && turn !== "back") turnOver(old, slot, turn);
   $("#card .keys").innerHTML = keys;
 }
 function note(msg, ms) {
@@ -1537,7 +1553,7 @@ $("#top").addEventListener("click", () => window.scrollTo({top: 0, behavior: "sm
 // ====================================================================================================
 let fresh = false;   // true right after a drill: the number counts up and the map lights up once
 function renderReport() {
-  const L = S.last, T = today(), st = stats(), goal = S.set.goal || 180, play = fresh && !CALM.matches;
+  const L = S.last, T = today(), st = stats(), goal = S.set.goal || 180, play = fresh && showPlays();
   // records saved before this version have only the words, not the marks
   const byWord = w => WORDS.find(e => e.w === w), old = (ws, m) => ws.map(byWord).filter(Boolean).map(e => [e.k, m, 0, 0]);
   const rows = (L.rows || old(L.words, 1).concat(old(L.mwords, 2), old(L.missed, 0))).filter(r => BY[r[0]]);
@@ -1580,7 +1596,7 @@ function renderReport() {
         </div>
         <div class="sub seenline"><b>${num(st.seenToday)}</b> of ${goal} seen today</div>
         <div class="acts"><button class="primary big" data-act="start">Next drill, ${S.set.n} words</button><button class="big" data-act="home">Home</button>
-          ${got.length + mas.length && !CALM.matches ? '<button class="plain" data-act="replay">Replay</button>' : ""}</div>
+          ${got.length + mas.length && showPlays() ? '<button class="plain" data-act="replay">Replay</button>' : ""}</div>
       </section>
     </div>
     <section class="block"><h2>Where these words sit among all ${num(st.total)}</h2>${mapHtml(st, "Learned in this drill")}</section>
@@ -1628,8 +1644,8 @@ function pour(slips, v0, v1, show, extra) {
   cv.id = "fx"; cv.setAttribute("aria-hidden", "true"); $("#view").append(cv);
   const C = {}; ["--page", "--ink", "--line", "--mast", "--on-mast", "--hot", "--learn", "--seen"].forEach(k => { C[k] = ink(k); });
   const R1 = (a, b) => a + Math.random() * (b - a), PARTY = ["--hot", "--learn", "--mast", "--hot", "--seen"].map(k => C[k]);
-  const lead = 750, spread = n === 1 ? 0 : Math.min(3200, 300 + n * 60);
-  slips.forEach((s, i) => { s.t = lead + (n === 1 ? 0 : spread * i / (n - 1)); s.f = R1(850, 1100); s.r = R1(-.5, .5); s.jy = R1(-.34, .34); s.lift = R1(50, n > 60 ? 330 : 210); if (s.el) s.el.classList.add("dim"); });
+  const slow = {fast: .5, slow: 1.7}[S.set.show] || 1, lead = 750 * Math.min(1, slow), spread = n === 1 ? 0 : Math.min(3200, 300 + n * 60) * slow;
+  slips.forEach((s, i) => { s.t = lead + (n === 1 ? 0 : spread * i / (n - 1)); s.f = R1(850, 1100) * slow; s.r = R1(-.5, .5); s.jy = R1(-.34, .34); s.lift = R1(50, n > 60 ? 330 : 210); if (s.el) s.el.classList.add("dim"); });
   const bits = [];
   const bit = (x, y, vx, vy, size, life, c) => bits.push({x, y, vx, vy, size, life, age: 0, c, r: R1(0, 6), w: R1(-7, 7)});
   let W = 0, H = 0, t0 = 0, was = 0, down = 0, shown = 0, drawn = -1, level = levelInfo(v0).i, party = 0;
@@ -1830,7 +1846,15 @@ function renderSettings() {
       <label><span>Voice</span><select class="voice" hidden></select></label>
       <label><span>Appearance</span><select data-set="theme">${opts([["", "Same as the system"], ["light", "Paper"], ["dark", "Night"]], S.set.theme || "")}</select></label>
     </section>
-    <section><h2>Your record</h2>
+    <section class="motion"><h2>Motion</h2>
+      ${CALM.matches ? '<p class="sub">Your system asks for less motion, so cards and results change at once.</p>' : ""}
+      ${slider("sheetMs", "Showing the answer", "the red sheet slides away")}
+      ${slider("turnMs", "Turning the card", "after don't know, know or master")}
+      <div class="try"><div class="ringcard">${RING}<div id="tryslot"></div></div>
+        <div class="acts"><button data-act="try">Try both</button><button class="plain" data-act="speed0">Normal speed</button></div></div>
+      <label><span>Results<small>words flying into the pyramid after a drill</small></span><select data-set="show">${opts(SHOW, S.set.show || "")}</select></label>
+    </section>
+    <section class="rec"><h2>Your record</h2>
       <div class="sub">Your progress is saved in this browser only. Save a backup file from time to time, or to move to another browser or device.</div>
       <div class="acts"><button data-act="export">Save backup file</button><button data-act="import">Load backup file…</button>
         <input type="file" id="imp" accept="application/json,.json" hidden></div>
@@ -1841,6 +1865,31 @@ function renderSettings() {
       <div class="sub" style="margin-top:8px">Word levels: <a href="http://www.cefr-j.org/" target="_blank" rel="noopener">The CEFR-J Wordlist Version 1.5</a>, compiled by Yukio Tono, Tokyo University of Foreign Studies; and the Octanove Vocabulary Profile C1/C2 by <a href="http://www.octanove.com/" target="_blank" rel="noopener">Octanove Labs</a> (CC BY-SA 4.0), via <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Open Language Profiles</a>. Meanings, pronunciations, example sentences, and similar and opposite words were written for this app.</div>
     </section></div>`;
   if (voices.length) fillVoices($("select.voice"));
+  $("#tryslot").innerHTML = tryCard(tryAt, true);
+}
+const secs = ms => (ms ? (ms / 1000).toFixed(2) + " s" : "at once");
+function slider(k, name, sub) {
+  return `<label class="spd"><span>${name}<small>${sub}</small></span><span class="rng"><input type="range" min="0" max="1500" step="20" data-set="${k}" value="${speed(k)}" aria-valuetext="${secs(speed(k))}"><small><span>fast</span><output>${secs(speed(k))}</output><span>slow</span></small></span></label>`;
+}
+// the sample card: it moves with the speed you are choosing
+const TRY = [["peel", "はがす、むく"], ["turn over", "めくる、裏返す"]];
+let tryAt = 0, tryT = 0;
+const tryCard = (i, open) => `<div class="wcard${open ? " open" : ""}" style="--stack:${stack(12)}"><div class="cword">${TRY[i][0]}</div><div class="ans"><div class="in"><div class="cmean">${TRY[i][1]}</div></div><div class="sheet"></div></div></div>`;
+function tryMotion(what) {   // "sheetMs" = the sheet · "turnMs" = the card · "both" = one after the other
+  const slot = $("#tryslot"), live = f => () => { if (slot.isConnected) f(); };
+  clearTimeout(tryT);
+  const turn = () => {
+    const old = slot.querySelector(".wcard:not(.ghost)");
+    tryAt = 1 - tryAt;
+    slot.innerHTML = tryCard(tryAt, what === "turnMs");
+    turnOver(old, slot, 1);
+  };
+  if (what === "turnMs") { slot.innerHTML = tryCard(tryAt, true); return turn(); }
+  slot.innerHTML = tryCard(tryAt, false);
+  tryT = setTimeout(live(() => {
+    slot.querySelector(".wcard").classList.add("open");
+    if (what === "both") tryT = setTimeout(live(turn), speed("sheetMs") + 700);
+  }), what === "both" ? 500 : 120);
 }
 let armAct = "", armT = 0;
 function twoStep(btn, name, fn) {
@@ -1875,6 +1924,8 @@ $("#view").addEventListener("click", ev => {
   if (a === "finish-now") return twoStep(b, "fin", finishDrill);
   if (a === "place") return twoStep(b, "place" + b.dataset.n, () => place(+b.dataset.n));
   if (a === "home") return go("home");
+  if (a === "try") return tryMotion("both");
+  if (a === "speed0") { delete S.set.sheetMs; delete S.set.turnMs; save(); applyMotion(); document.querySelectorAll(".spd input").forEach(showSpeed); return tryMotion("both"); }
   if (a === "replay") { fresh = true; return render(); }
   if (a === "export") {
     save(true);
@@ -1885,8 +1936,8 @@ $("#view").addEventListener("click", ev => {
     return;
   }
   if (a === "import") return $("#imp").click();
-  if (a === "reseed") return twoStep(b, "seed", () => { S = fromSeed(); save(true); applyTheme(); toast("Record reloaded."); render(); });
-  if (a === "reset") return twoStep(b, "reset", () => { S = adopt(null); save(true); applyTheme(); toast("All progress erased."); go("home"); });
+  if (a === "reseed") return twoStep(b, "seed", () => { S = fromSeed(); save(true); applyLook(); toast("Record reloaded."); render(); });
+  if (a === "reset") return twoStep(b, "reset", () => { S = adopt(null); save(true); applyLook(); toast("All progress erased."); go("home"); });
 });
 $("#view").addEventListener("change", ev => {
   const t = ev.target;
@@ -1901,7 +1952,7 @@ $("#view").addEventListener("change", ev => {
       try {
         const obj = JSON.parse(fr.result);
         if (!obj || typeof obj.w !== "object") throw new Error("not a backup");
-        S = adopt(obj); save(true); applyTheme(); toast("Backup loaded."); go("home");
+        S = adopt(obj); save(true); applyLook(); toast("Backup loaded."); go("home");
       } catch (e) { toast("This file is not a Vocab Drill backup."); }
     };
     fr.readAsText(t.files[0]);
@@ -1909,12 +1960,18 @@ $("#view").addEventListener("change", ev => {
   }
   if (t.dataset.set) {
     const k = t.dataset.set;
-    S.set[k] = t.type === "number" ? Math.max(+t.min || 0, Math.min(+t.max || 1e9, +t.value || 0)) : t.value;
+    S.set[k] = t.type === "number" || t.type === "range" ? Math.max(+t.min || 0, Math.min(+t.max || 1e9, +t.value || 0)) : t.value;
     save(); toast("Saved.");
     if (k === "theme") applyTheme();
+    if (t.type === "range") { applyMotion(); tryMotion(k); }
   }
 });
-$("#view").addEventListener("input", ev => { if (ev.target.id === "wq") { WF.q = ev.target.value; filterWords(); } });
+$("#view").addEventListener("input", ev => {
+  if (ev.target.id === "wq") { WF.q = ev.target.value; filterWords(); }
+  if (ev.target.type === "range") speedLabel(ev.target);
+});
+function speedLabel(t) { t.closest(".rng").querySelector("output").textContent = secs(+t.value); t.setAttribute("aria-valuetext", secs(+t.value)); }
+function showSpeed(t) { t.value = speed(t.dataset.set); speedLabel(t); }
 function drillClick(ev) {
   const t = ev.target;
   if (t.id === "mode") { S.set.mode = S.set.mode === "list" ? "card" : "list"; save(); return renderDrill(); }
@@ -1966,7 +2023,7 @@ document.addEventListener("keydown", ev => {
   act(a);
 });
 
-applyTheme();
+applyLook();
 render();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (route === "home") drawGrowth(); });
 })();
