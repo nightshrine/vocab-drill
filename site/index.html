@@ -295,10 +295,19 @@ footer .bar { display: flex; align-items: center; gap: 12px; padding-block: 9px;
 
 /* ---------- report ---------- */
 .cele { font: 700 21px/1.4 var(--f-word); border-left: 0; background: var(--sheet); color: #fff; border-radius: 6px; padding: 12px 20px; margin-bottom: 26px; }
-.rlead { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 20px 56px; align-items: end; }
-.rlead .count { margin-bottom: 4px; }
-.plus { display: inline-block; font: 700 34px/1 var(--f-word); color: var(--red); vertical-align: top; margin: 14px 0 0 12px; letter-spacing: 0; }
-.rlead .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* the report: the words fly into the pyramid, and today's share of the goal fills up */
+.pyr.still .tier, .pyr.still .ink { animation: none; }
+.pbox { position: relative; } #fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+.later { transition: opacity .5s, transform .5s; } .wait .later { opacity: 0; transform: translateY(8px); } .ticks i.dim { opacity: .22; } .ticks i { transition: opacity .2s; }
+.seal { position: absolute; left: 50%; top: 21%; translate: -50% -50%; rotate: -8deg; font: 700 46px/1 var(--f-word); color: var(--red); background: var(--page); border: 4px double currentColor; border-width: 6px; border-radius: 10px; padding: 14px 24px 16px; white-space: nowrap;
+  box-shadow: 0 14px 26px -12px var(--shade); transition: opacity .12s, transform .38s cubic-bezier(.3, 1.6, .5, 1); }
+.wait .seal.later { transform: scale(2.1); } .seal.small { position: static; translate: none; rotate: -5deg; font-size: 21px; border-width: 4px; padding: 7px 13px 8px; margin-left: auto; align-self: center; }
+.tnum { display: flex; align-items: baseline; gap: 12px; } .tnum b { font: 700 78px/1 var(--f-word); letter-spacing: -.02em; color: var(--red); } .tnum span { font: 700 24px/1.2 var(--f-word); }
+.share { position: relative; margin: 14px 0 0; padding-bottom: 30px; } .share .bar { position: relative; height: 22px; border-radius: 4px; background: var(--blank); overflow: hidden; } .share .bar i { position: absolute; inset: 0 auto 0 0; }
+.share .mark { position: absolute; top: -5px; height: 32px; border-left: 2.5px solid var(--ink); } .share .mark span { position: absolute; right: 0; top: 33px; font-size: 16px; line-height: 1.2; white-space: nowrap; color: var(--sub); }
+.tsay { font-size: 21px; line-height: 1.35; margin: 8px 0 4px; } .tsay + .sub { margin: 0; line-height: 1.4; }
+.today .ticks { margin-top: 20px; } .today .seenline { margin-top: 10px; }
+.rlead .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rlead .figs > div { display: flex; align-items: baseline; gap: 10px; } .rlead .figs .val { font-size: 34px; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .idx { columns: 3 270px; column-gap: 40px; column-rule: 1px solid var(--line); margin-top: 8px; }
 .idx button { display: flex; width: 100%; gap: 10px; align-items: baseline; border: 0; border-radius: 0; background: none; padding: 3px 0; text-align: left; break-inside: avoid; line-height: 1.35; }
@@ -362,7 +371,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
   #card .keys { margin-top: 22px; bottom: 53px; } .keys button { min-height: 50px; } footer .bar { padding-block: 5px; }
 }
 @media (max-width: 1000px) {
-  .lead, .rlead { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .lead { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .lead > .grow { order: 2; } .lead > .strip { order: 1; }
   .pyr { max-width: 620px; }
   .cols { grid-template-columns: minmax(0, 1fr); gap: 34px; } .cols > section { padding: 0; border: 0; }
@@ -373,7 +382,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
   .phead { display: block; margin-bottom: 18px; } .phead .count { font-size: 88px; margin-bottom: 6px; } .pyr { --u: 42px; } .tier, .tier .ink { gap: 8px; } .tier span { font-size: 15px; } .tier.now span { font-size: 18px; } .tier em { font-size: 13px; padding: 3px 5px 4px; }
   .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 0; } .figs > div { padding: 0 0 0 16px; } .figs > div:nth-child(odd) { padding-left: 0; border-left: 0; }
   .rlead .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rlead .figs > div:nth-child(n) { padding-left: 12px; border-left: 1px solid var(--line); } .rlead .figs > div:first-child { padding-left: 0; border-left: 0; }
-  .rlead .figs .val { font-size: 34px; }
+  .tnum b { font-size: 60px; } .tnum span { font-size: 20px; } .seal { font-size: 34px; padding: 10px 18px 12px; } .seal.small { font-size: 16px; padding: 5px 8px 6px; } .rlead .figs > div { gap: 6px; }
   .switch { width: 100%; } .switch button { flex: 1; padding: 7px 2px; font-size: 15px; white-space: nowrap; }
   .mrow { grid-template-columns: minmax(0, 1fr); gap: 5px; margin-bottom: 18px; } .mlv { display: flex; align-items: baseline; gap: 12px; }
   .stagebox .wcard { padding: 18px 18px 20px 54px; min-height: 400px; } .wcard { padding: 20px 18px 20px 54px; } .wcard::before { left: 15px; } .ring { left: -23px; }
@@ -984,11 +993,12 @@ function growthText(v, T, p) {   // what the chart says, in words
 }
 // ---------- the pyramid: one tier for each level by vocabulary size ----------
 // Finished tiers are solid, the tier you are in fills up from the left, and today's words are the red slice at its edge.
-function pyramidHtml(v, gain) {
+function pyramidHtml(v, gain) { return `<div class="pyr" id="pyr" role="group" aria-label="Level, by vocabulary size">${tiersHtml(v, gain)}</div>`; }
+function tiersHtml(v, gain) {
   const at = levelInfo(v).i, TALL = 1.4, GAP = .08, TOP = 40, goal = S.set.target > 0 ? S.set.target : -1;
   const all = TIERS.length - 1 + TALL + GAP * (TIERS.length - 1), wide = y => 100 - (100 - TOP) * y / all;   // width in % at a height, so all sides make one slope
   let y = 0;
-  return `<div class="pyr" id="pyr" role="group" aria-label="Level, by vocabulary size">${TIERS.map((t, i) => {
+  return TIERS.map((t, i) => {
     const tall = i === at ? TALL : 1, w0 = wide(y), w1 = wide(y + tall), d = (w0 - w1) / 2 / w0 * 100;
     y += tall + GAP;
     const part = x => (t.hi === null ? (x >= t.lo ? 1 : 0) : Math.max(0, Math.min(1, (x - t.lo) / (t.hi - t.lo))));
@@ -997,7 +1007,7 @@ function pyramidHtml(v, gain) {
       i === at ? "<em>you</em>" : goal > v && goal >= t.lo && (t.hi === null || goal < t.hi) ? `<em class="aim">goal</em>` : ""}`;
     const ink = (c, p, q) => { const [a, b] = edge(p), [e, g] = edge(q); return q > p ? `<div class="ink ${c}" aria-hidden="true" style="--a:${a};--b:${b};clip-path:polygon(${a} 0,${e} 0,${g} 100%,${b} 100%)">${text}</div>` : ""; };
     return `<div class="tier${i === at ? " now" : ""}" data-tier="${i}" style="--t:${tall};--i:${i};--d:${d.toFixed(2)}%;width:${w0.toFixed(2)}%">${text}${ink(i < at ? "k-m" : "k-l", 0, f0)}${ink("k-h", f0, f)}</div>`;
-  }).reverse().join("")}</div>`;
+  }).reverse().join("");
 }
 function tierTip(i, v, T) {
   const t = TIERS[i], li = levelInfo(v), e = i > li.i ? eta(v, t.lo, T) : null;
@@ -1236,15 +1246,18 @@ function startMap(hot, play) {
   MAP = {hot, order: [...hot], shown: hot.size, cells: {}};
   LEVELS.forEach(l => { MAP.cells[l] = WORDS.filter(e => e.lv === l && (!(e.fl & 8) || R(e.k)[0])).map(e => [rank(e), e]).sort((a, b) => a[0] - b[0] || a[1].i - b[1].i).map(x => x[1]); });
   if (!play || CALM.matches || !hot.size) return drawMap();
-  // the words of this drill light up one after another
-  const mine = MAP, t0 = performance.now() + 350, dur = Math.min(1600, 400 + hot.size * 14);
+  // the words of this drill light up one after another, once the map is on the screen
+  const mine = MAP, dur = Math.min(1600, 400 + hot.size * 14);
+  let t0 = 0;
   mine.shown = 0; drawMap();
-  requestAnimationFrame(function step(t) {
+  const step = t => {
     if (MAP !== mine || !$("#map")) return;
+    t0 = t0 || t + 200;
     const n = Math.round(Math.max(0, Math.min(1, (t - t0) / dur)) * hot.size);
     if (n !== mine.shown) { mine.shown = n; drawMap(); }
     if (n < hot.size) requestAnimationFrame(step);
-  });
+  };
+  new IntersectionObserver((es, ob) => { if (es.some(x => x.isIntersecting)) { ob.disconnect(); requestAnimationFrame(step); } }, {rootMargin: "0px 0px -140px 0px"}).observe($("#map"));
 }
 function drawMap() {
   if (!$("#map")) return;
@@ -1489,49 +1502,148 @@ $("#top").addEventListener("click", () => window.scrollTo({top: 0, behavior: "sm
 // ====================================================================================================
 let fresh = false;   // true right after a drill: the number counts up and the map lights up once
 function renderReport() {
-  const L = S.last, st = stats(), v = st.v, li = levelInfo(v), goal = S.set.goal || 180, play = fresh && !CALM.matches;
-  fresh = false;
+  const L = S.last, T = today(), st = stats(), goal = S.set.goal || 180, play = fresh && !CALM.matches;
   // records saved before this version have only the words, not the marks
   const byWord = w => WORDS.find(e => e.w === w), old = (ws, m) => ws.map(byWord).filter(Boolean).map(e => [e.k, m, 0, 0]);
   const rows = (L.rows || old(L.words, 1).concat(old(L.mwords, 2), old(L.missed, 0))).filter(r => BY[r[0]]);
   const got = rows.filter(r => r[1] === 1), mas = rows.filter(r => r[1] === 2), not = rows.filter(r => !r[1]);
-  const v1 = L.v === undefined ? v : L.v, v0 = L.v0 === undefined || L.v0 === null ? v1 : L.v0, up = v1 - v0;
+  const v1 = L.v === undefined ? st.v : L.v, v0 = L.v0 === undefined || L.v0 === null ? v1 : L.v0, up = v1 - v0;
   const move = r => (!r[3] || !r[1] ? "" : r[3] === 5 ? "mastered" : r[2] >= 1 ? `stage ${r[2]} → ${r[3]}` : "new");
   const idx = rs => (rs.length ? `<div class="idx">${rs.map(r => `<button data-k="${esc(r[0])}"><b>${esc(BY[r[0]].w)}</b><span>${esc(BY[r[0]].m)}</span><small>${move(r)}</small></button>`).join("")}</div>` : `<p class="sub">None this time.</p>`);
+  // today so far, and what the goal asks of today
+  const isToday = L.date === T, before = S.log.filter(x => x[0] < L.date).pop(), base = isToday && before ? before[1] : v0;
+  const share = isToday && before && hasGoal() && base < S.set.target ? Math.max(1, Math.ceil((S.set.target - base) / (dayDiff(T, S.set.targetDate) + 1))) : 0;
+  const g0 = v0 - base, g1 = v1 - base, rest = share - g1, sgn = x => (x < 0 ? "−" : "+") + num(Math.abs(x));
+  const more = g1 > 0 && rest > 0 ? Math.max(5, Math.ceil(rest * st.seenToday / g1 / 5) * 5) : 0;
+  const say = !share ? "" : rest > 0 ? `<b>${num(rest)} more</b> to reach today's share of your goal.${more && more <= 500 ? ` That is about ${more} more cards like these.` : ""}`
+    : `Today's share of your goal is done${rest < 0 ? `, and you are <b>${num(-rest)} ahead</b>` : ""}.`;
+  const left = share ? dayDiff(T, S.set.targetDate) : 0, at = v => v + Math.max(0, pace(v, T)) * left;
+  const far = share ? `At this pace you will know <b>${num(at(v1))}</b> words by ${fmtDate(S.set.targetDate)}${at(v1) - at(v0) >= 1 ? `, <b>${num(at(v1) - at(v0))}</b> more than before this drill` : ""}. Your goal is ${num(S.set.target)}.` : "";
+  const reached = S.set.target > 0 && v0 < S.set.target && v1 >= S.set.target ? "Goal reached" : levelInfo(v1).i > levelInfo(v0).i ? `${levelInfo(v1).name} reached` : "";
+  const shareDone = share > 0 && g0 < share && g1 >= share;
+  const top = Math.max(share, g1, 1) * (g1 > share ? 1.04 : 1), pc = x => Math.max(0, Math.min(100, x / top * 100)).toFixed(2) + "%";
   $("#view").innerHTML = `
     ${L.celebrate ? `<div class="cele">Daily goal reached: ${num(L.seen)} words seen today. Great work.</div>` : ""}
-    <div class="rlead">
-      <section>
-        <div class="count"><span id="cnt">${num(play ? v0 : v1)}</span>${up ? `<span class="plus">${up > 0 ? "+" : "−"}${num(Math.abs(up))}</span>` : ""}</div>
-        <p class="size">words you know, level <b>${li.name}</b></p>
-        ${li.hi === null ? "" : `<p class="sub nums" style="margin:4px 0 0"><b>${num(li.hi - v)}</b> more to ${li.next} (${num(li.hi)})</p>`}
+    <div class="lead rlead${play ? " wait" : ""}">
+      <section class="peak">
+        <div class="phead"><div class="count" id="cnt"></div>
+          <div><p class="size">words you know, level <b id="lvn"></b></p>
+          <p class="sub nums">${up > 0 ? `<i class="st k-h"></i><b>${sgn(up)}</b> in this drill. ` : ""}<span id="tonext"></span></p></div></div>
+        <div class="pbox">${pyramidHtml(v0, 0)}${reached ? `<div class="seal later">${reached}</div>` : ""}</div>
       </section>
-      <section>
+      <section class="today nums">
+        <div class="tnum"><b id="tcnt"></b><span>words ${isToday ? "today" : `in the drill on ${fmtDay(L.date)}`}</span>${shareDone ? '<div class="seal small later">Done for today</div>' : ""}</div>
+        ${share ? `<div class="share"><div class="bar"><i class="k-l" style="width:${pc(g0)}"></i><i class="k-h" id="sbar"></i></div>
+          <div class="mark" style="left:${pc(share)}"><span>today's share: ${num(share)}</span></div></div>
+          <p class="tsay later">${say}</p><p class="sub later">${far}</p>` : ""}
         ${L.rows ? ticksHtml(L.rows.map(r => r[1]), Infinity) : ""}
-        <div class="figs nums">
+        <div class="figs">
           <div><div class="val">${got.length}</div><div class="sub"><i class="st k-l"></i>know</div></div>
           <div><div class="val">${mas.length}</div><div class="sub"><i class="st k-m"></i>master</div></div>
           <div><div class="val">${not.length}</div><div class="sub"><i class="st k-s"></i>not yet</div></div>
         </div>
-        <div class="meter" style="margin-top:18px"><i style="width:${Math.min(100, st.seenToday / goal * 100)}%"></i></div>
-        <div class="sub nums"><b>${num(st.seenToday)}</b> of ${goal} seen today</div>
+        <div class="sub seenline"><b>${num(st.seenToday)}</b> of ${goal} seen today</div>
+        <div class="acts"><button class="primary big" data-act="start">Next drill, ${S.set.n} words</button><button class="big" data-act="home">Home</button>
+          ${got.length + mas.length && !CALM.matches ? '<button class="plain" data-act="replay">Replay</button>' : ""}</div>
       </section>
     </div>
-    <div class="acts"><button class="primary big" data-act="start">Next drill, ${S.set.n} words</button><button class="big" data-act="home">Home</button></div>
     <section class="block"><h2>Where these words sit among all ${num(st.total)}</h2>${mapHtml(st, "Learned in this drill")}</section>
     ${not.length ? `<section class="block"><h2>Not yet: ${not.length} word${not.length !== 1 ? "s" : ""} that will come back</h2>${idx(not)}</section>` : ""}
     ${mas.length ? `<section class="block"><h2>Mastered: ${mas.length}</h2>${idx(mas)}</section>` : ""}
     <section class="block"><h2>Learned: ${got.length}</h2>${idx(got)}</section>
     <section class="block"><div class="chead"><h2>Report</h2><button data-act="copy-report">Copy report</button></div><pre class="report">${esc(L.lines.join("\n"))}</pre></section>`;
+  const show = v => {   // everything that moves with the vocabulary size
+    const li = levelInfo(v);
+    $("#cnt").textContent = num(v); $("#lvn").textContent = li.name; $("#tcnt").textContent = sgn(v - base);
+    $("#hv").textContent = `${num(v)} words · ${li.name}`;
+    $("#tonext").innerHTML = li.hi === null ? "" : `<b>${num(li.hi - v)}</b> more to ${li.next}.`;
+    if ($("#sbar")) { $("#sbar").style.left = pc(g0); $("#sbar").style.width = (parseFloat(pc(v - base)) - parseFloat(pc(g0))).toFixed(2) + "%"; }
+    if (v !== v0) { const p = $("#pyr"); p.classList.add("still"); p.innerHTML = tiersHtml(v, Math.max(0, v - v0)); }
+  };
+  startPyramid(v1, T);
   startMap(new Set(got.concat(mas).map(r => r[0])), play);
-  if (play && v1 !== v0) {
-    const t0 = performance.now() + 350, el = $("#cnt");
-    requestAnimationFrame(function step(t) {
-      const k = Math.max(0, Math.min(1, (t - t0) / 1100));
-      el.textContent = num(v0 + (v1 - v0) * (1 - Math.pow(1 - k, 3)));
-      if (k < 1 && el.isConnected) requestAnimationFrame(step);
-    });
+  const lit = [...document.querySelectorAll(".rlead .ticks i")];
+  const slips = play ? rows.map((r, i) => ({w: BY[r[0]].w, m: r[1], el: L.rows ? lit[L.rows.indexOf(r)] : null})).filter(s => s.m) : [];
+  if (!slips.length || up < 0) {
+    fresh = false;
+    $(".rlead").classList.remove("wait");
+    return show(v1);
   }
+  show(v0);
+  pour(slips, v0, v1, show, (reached ? 2 : 0) + (shareDone ? 1 : 0) + (L.celebrate ? 1 : 0));
+}
+
+// ---------- the words of the drill fly into the pyramid one by one; each one lifts the ink a little ----------
+function pour(slips, v0, v1, show, extra) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), n = slips.length, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.id = "fx"; cv.setAttribute("aria-hidden", "true"); $("#view").append(cv);
+  const C = {}; ["--page", "--ink", "--line", "--mast", "--on-mast", "--hot", "--learn", "--seen"].forEach(k => { C[k] = ink(k); });
+  const R1 = (a, b) => a + Math.random() * (b - a), PARTY = ["--hot", "--learn", "--mast", "--hot", "--seen"].map(k => C[k]);
+  const lead = 750, spread = n === 1 ? 0 : Math.min(3200, 300 + n * 60);
+  slips.forEach((s, i) => { s.t = lead + (n === 1 ? 0 : spread * i / (n - 1)); s.f = R1(850, 1100); s.r = R1(-.5, .5); s.jy = R1(-.34, .34); s.lift = R1(50, n > 60 ? 330 : 210); if (s.el) s.el.classList.add("dim"); });
+  const bits = [];
+  const bit = (x, y, vx, vy, size, life, c) => bits.push({x, y, vx, vy, size, life, age: 0, c, r: R1(0, 6), w: R1(-7, 7)});
+  let W = 0, H = 0, t0 = 0, was = 0, down = 0, shown = 0, drawn = -1, level = levelInfo(v0).i, party = 0;
+  const edge = v => {   // where the ink ends now, in the tier that is filling
+    const tier = $("#pyr .now"), b = tier.getBoundingClientRect(), t = TIERS[levelInfo(v).i], d = parseFloat(tier.style.getPropertyValue("--d")) / 100;
+    const f = t.hi === null ? 1 : (v - t.lo) / (t.hi - t.lo);
+    return {x: b.left + b.width * (d + f * (1 - 2 * d) + f) / 2, y: b.top + b.height / 2, h: b.height, slope: b.width * (d + f * (1 - 2 * d) - f) / b.height};
+  };
+  const burst = many => {
+    const b = $("#pyr").getBoundingClientRect(), x = b.left + b.width / 2;
+    for (let i = 0; i < many; i++) { const a = R1(-Math.PI * .92, -Math.PI * .08), s = R1(260, 860); bit(x + R1(-.18, .18) * b.width, b.top + 6, Math.cos(a) * s * .8, Math.sin(a) * s, R1(5, 11), R1(1.5, 2.7), PARTY[i % PARTY.length]); }
+  };
+  requestAnimationFrame(function step(now) {
+    if (!cv.isConnected) return;
+    t0 = t0 || now;
+    const t = now - t0;
+    if (t > 300) fresh = false;   // from here on the report counts as seen
+    const dt = Math.min(.05, (now - (was || now)) / 1000);
+    was = now;
+    if (W !== innerWidth || H !== innerHeight) { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const v = v0 + (v1 - v0) * shown, e = edge(v);
+    // word slips in the air
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 17px ${getComputedStyle($("#cnt")).fontFamily}`;
+    for (const s of slips) {
+      if (s.done || t < s.t) continue;
+      if (!s.from) {
+        const b = s.el && s.el.getBoundingClientRect(), p = $("#pyr").getBoundingClientRect();
+        s.from = b && b.top > 0 && b.bottom < H ? {x: b.left + b.width / 2, y: b.top + b.height / 2} : {x: p.left + p.width * R1(.1, .9), y: -30};
+        if (s.el) s.el.classList.remove("dim");
+        s.tw = g.measureText(s.w).width + 20;
+      }
+      const p = Math.min(1, (t - s.t) / s.f), q = p * (.45 + .55 * p), ty = e.y + s.jy * e.h, tx = e.x - s.jy * e.h * e.slope;
+      const cx = s.from.x + (tx - s.from.x) * .55, cy = Math.min(s.from.y, e.y) - (s.from.y < 0 ? -80 : s.lift);
+      const x = (1 - q) * (1 - q) * s.from.x + 2 * q * (1 - q) * cx + q * q * tx, y = (1 - q) * (1 - q) * s.from.y + 2 * q * (1 - q) * cy + q * q * ty;
+      if (p >= 1) {
+        s.done = true; down++;
+        for (let i = 0; i < (n > 60 ? 2 : 4); i++) bit(tx, ty, R1(-120, 120), R1(-300, -90), R1(3, 6), R1(.4, .75), C["--hot"]);
+        continue;
+      }
+      const z = p < .16 ? .35 + p / .16 * .65 : p > .72 ? 1 - (p - .72) / .28 * .6 : 1;
+      g.save(); g.translate(x, y); g.rotate(s.r * (1 - q)); g.scale(z, z);
+      g.globalAlpha = .16; g.fillStyle = "#000"; g.fillRect(-s.tw / 2 + 2, -12, s.tw, 28);
+      g.globalAlpha = 1; g.fillStyle = s.m === 2 ? C["--mast"] : C["--page"]; g.fillRect(-s.tw / 2, -14, s.tw, 28);
+      g.strokeStyle = s.m === 2 ? C["--mast"] : C["--line"]; g.lineWidth = 1; g.strokeRect(-s.tw / 2 + .5, -13.5, s.tw - 1, 27);
+      g.fillStyle = s.m === 2 ? C["--on-mast"] : C["--ink"]; g.fillText(s.w, 0, 1); g.restore();
+    }
+    // the ink follows the words that have landed
+    shown = down === n && 1 - shown < .004 ? 1 : shown + (down / n - shown) * (1 - Math.exp(-dt / .11));
+    if (Math.abs(shown - drawn) * Math.max(1, v1 - v0) > .04 || (shown === 1 && drawn !== 1)) { drawn = shown; show(v0 + (v1 - v0) * shown); }
+    const lv = levelInfo(v0 + (v1 - v0) * shown).i;
+    if (lv > level) { level = lv; burst(90); }
+    if (shown === 1 && !party) { party = t; $(".rlead").classList.remove("wait"); burst(60 + extra * 60); }
+    // squares: ink drops and confetti
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      b.age += dt; if (b.age > b.life) { bits.splice(i, 1); continue; }
+      b.vy += 900 * dt; b.vx *= 1 - .9 * dt; if (b.vy > 330) b.vy = 330; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt;
+      g.save(); g.globalAlpha = Math.min(1, (b.life - b.age) * 3); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.abs(Math.cos(b.r * 1.7)) * .7 + .3); g.fillStyle = b.c; g.fillRect(-b.size / 2, -b.size / 2, b.size, b.size); g.restore();
+    }
+    if (party && !bits.length) return cv.remove();
+    requestAnimationFrame(step);
+  });
 }
 
 // ====================================================================================================
@@ -1714,6 +1826,7 @@ $("#view").addEventListener("click", ev => {
   if (a === "finish-now") return twoStep(b, "fin", finishDrill);
   if (a === "place") return twoStep(b, "place" + b.dataset.n, () => place(+b.dataset.n));
   if (a === "home") return go("home");
+  if (a === "replay") { fresh = true; return render(); }
   if (a === "copy-report") return copy(S.last.lines.join("\n")).then(ok => toast(ok ? "Report copied." : "Copy failed."));
   if (a === "export") {
     save(true);
