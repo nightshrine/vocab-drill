@@ -64,7 +64,7 @@ button.primary:hover:not(:disabled) { border-color: var(--sheet); filter: bright
 button.big { font-size: 21px; padding: 13px 24px; }
 button.danger { border-color: var(--red); color: var(--red); background: transparent; }
 button.plain { border-color: transparent; background: transparent; }
-select, input[type=text], input[type=number], input[type=date], input[type=search] { border: 1px solid var(--line); background: var(--page);
+select, input[type=text], input[type=password], input[type=number], input[type=date], input[type=search] { border: 1px solid var(--line); background: var(--page);
   padding: 7px 10px; border-radius: 6px; font-size: 16px; }
 kbd { display: inline-block; font: 500 13px/1 var(--f-ui); border: 1px solid currentColor; border-radius: 4px; padding: 3px 6px 2px; opacity: .72; }
 button kbd { margin-left: 9px; vertical-align: 1px; }
@@ -366,7 +366,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
 /* ---------- settings ---------- */
 .set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; }
 .set label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.set label small { display: block; color: var(--sub); font-size: 15px; } .set input[type=number] { width: 6.5em; } .set select { max-width: 15em; }
+.set label small { display: block; color: var(--sub); font-size: 15px; } .set input[type=number] { width: 6.5em; } .set input[type=password] { width: 15em; max-width: 60%; } .set select { max-width: 15em; }
 @media (min-width: 721px) { .set { align-items: start; grid-template-rows: auto 1fr; } .set .motion { grid-column: 2; grid-row: 1 / 3; } }
 .spd .rng { flex: 0 0 min(260px, 52%); } .spd input { width: 100%; margin: 0; accent-color: var(--learn); display: block; height: 24px; cursor: pointer; }
 .set .spd .rng small { display: flex; justify-content: space-between; } .spd output { color: var(--ink); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
@@ -537,8 +537,9 @@ function load() {
   if (raw && raw.w) return adopt(raw);
   return SEED ? fromSeed() : adopt(null);
 }
-let saveTimer = null;
+let saveTimer = null, onSave = null;
 function save(now) {
+  if (onSave) onSave();
   const write = () => { saveTimer = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { if (HAS_DOM) toast("Could not save your progress (browser storage is full or blocked)."); } };
   if (!HAS_DOM || now) { clearTimeout(saveTimer); return write(); }
   if (!saveTimer) saveTimer = setTimeout(write, 150);
@@ -842,6 +843,123 @@ function commit() {
   return S.last;
 }
 const sign = x => (x >= 0 ? "+" : "") + x;
+
+// ====================================================================================================
+// Sync between devices through a secret GitHub Gist. Optional: nothing is sent unless a token is saved.
+// The token stays in this browser (SYNC_KEY), never in the record, the backup file or the Gist.
+// A three-way merge: "base" is the record both sides had at the last sync on this device.
+// ====================================================================================================
+const SYNC_KEY = "vocab-app:sync", BASE_KEY = "vocab-app:sync-base";
+const GIST_FILE = "vocab-progress.json", GIST_DESC = "vocab-app progress (synced by Vocab Drill)";
+const stable = x => JSON.stringify(x, (k, v) => (v && typeof v === "object" && !Array.isArray(v)
+  ? Object.keys(v).sort().reduce((o, i) => { o[i] = v[i]; return o; }, {}) : v));
+const same = (a, b) => stable(a) === stable(b);
+function mergeRecords(base, mine, theirs) {
+  const one = (b, m, r) => (!base ? (r === undefined ? m : r) : same(m, b) ? r : m);
+  const each = (name, fn) => {
+    const b = (base && base[name]) || {}, m = mine[name] || {}, r = theirs[name] || {}, o = {};
+    for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(r)])) {
+      const v = fn(b[k], m[k], r[k], k);
+      if (v !== undefined) o[k] = v;
+    }
+    return o;
+  };
+  const newer = (a, b) => cmp(a[1] > a[3] ? a[1] : a[3], b[1] > b[3] ? b[1] : b[3]) || a[2] - b[2] || a[0] - b[0];
+  const out = {};
+  for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+    const v = one(base && base[k], mine[k], theirs[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  out.w = each("w", (b, m, r, k) => {
+    if (!BY[k]) return r;                                   // a word this copy of the page does not have yet
+    if (base && same(m, b)) return r;
+    if (base && same(r, b)) return m;
+    if (!m || !r) return m || r;
+    return newer(m, r) >= 0 ? m : r;                        // both changed: the one studied later
+  });
+  out.days = each("days", (b, m, r) => (base ? Math.max(0, (m || 0) + (r || 0) - (b || 0)) : Math.max(m || 0, r || 0)) || undefined);
+  const asMap = s => (s ? Object.assign({}, s, {log: Object.fromEntries(s.log || [])}) : s);
+  const bl = (asMap(base) || {}).log || {}, ml = asMap(mine).log, rl = asMap(theirs).log;
+  out.log = [...new Set([...Object.keys(ml), ...Object.keys(rl), ...Object.keys(bl)])].sort()
+    .map(d => [d, one(bl[d], ml[d], rl[d])]).filter(x => x[1] !== undefined);
+  out.set = each("set", (b, m, r) => one(b, m, r));
+  if (!base) out.cur = mine.cur || theirs.cur || null;
+  return out;
+}
+function makeSync(env) {   // env: fetch, store (like localStorage), get(), put(record), note(state, text)
+  const read = k => { try { return JSON.parse(env.store.getItem(k)); } catch (e) { return null; } };
+  let running = null, again = false;
+  async function api(cfg, path, method, body) {
+    const res = await env.fetch("https://api.github.com" + path, {method: method || "GET", cache: "no-store",
+      headers: {Accept: "application/vnd.github+json", Authorization: "Bearer " + cfg.token},
+      body: body && JSON.stringify(body)});
+    if (!res.ok) {
+      const e = new Error(res.status === 401 ? "The token is wrong or has expired."
+        : res.status === 403 || res.status === 404 ? "GitHub refused (" + res.status + "). Check that the token has the gist permission."
+        : "GitHub answered " + res.status + ".");
+      e.status = res.status;
+      throw e;
+    }
+    return res.json();
+  }
+  async function findGist(cfg) {
+    let found = null;
+    for (let page = 1; page <= 10; page++) {
+      const list = await api(cfg, "/gists?per_page=100&page=" + page);
+      for (const g of list) if (g.description === GIST_DESC && g.files[GIST_FILE]
+        && (!found || g.created_at < found.created_at)) found = g;
+      if (list.length < 100) break;
+    }
+    return found && found.id;
+  }
+  async function pullPush() {
+    const cfg = read(SYNC_KEY);
+    if (!cfg) return;
+    env.note("busy");
+    let gist = null;
+    if (cfg.gist) {
+      try { gist = await api(cfg, "/gists/" + cfg.gist); }
+      catch (e) { if (e.status !== 404) throw e; cfg.gist = ""; env.store.removeItem(BASE_KEY); }
+    }
+    if (!cfg.gist) {
+      cfg.gist = await findGist(cfg);
+      if (cfg.gist) gist = await api(cfg, "/gists/" + cfg.gist);
+    }
+    let theirs = null;
+    const f = gist && gist.files[GIST_FILE];
+    if (f) {
+      const text = f.truncated ? await (await env.fetch(f.raw_url, {cache: "no-store"})).text() : f.content;
+      theirs = JSON.parse(text);
+      if (!theirs || typeof theirs.w !== "object") throw new Error("The Gist does not hold a Vocab Drill record.");
+    }
+    const now = read(SYNC_KEY);
+    if (!now || now.token !== cfg.token) return;            // disconnected while waiting
+    const mine = JSON.parse(JSON.stringify(env.get()));
+    const merged = theirs ? mergeRecords(read(BASE_KEY), mine, theirs) : mine;
+    if (theirs && !same(merged, mine)) env.put(JSON.parse(JSON.stringify(merged)));
+    if (!theirs || !same(merged, theirs)) {
+      const files = {[GIST_FILE]: {content: JSON.stringify(merged)}};
+      if (cfg.gist) await api(cfg, "/gists/" + cfg.gist, "PATCH", {files});
+      else cfg.gist = (await api(cfg, "/gists", "POST", {description: GIST_DESC, public: false, files})).id;
+    }
+    env.store.setItem(BASE_KEY, JSON.stringify(merged));
+    cfg.at = Date.now();
+    env.store.setItem(SYNC_KEY, JSON.stringify(cfg));
+    env.note("ok");
+  }
+  function run() {
+    if (running) { again = true; return running; }
+    running = pullPush().catch(e => env.note("error", e instanceof TypeError ? "Offline. It will sync later." : e.message))
+      .then(() => { running = null; if (again) { again = false; return run(); } });
+    return running;
+  }
+  return {
+    run,
+    config: () => read(SYNC_KEY),
+    connect(token) { env.store.setItem(SYNC_KEY, JSON.stringify({token, gist: ""})); env.store.removeItem(BASE_KEY); return run(); },
+    disconnect() { env.store.removeItem(SYNC_KEY); env.store.removeItem(BASE_KEY); }
+  };
+}
 
 function init() { S = load(); return S; }
 
@@ -1835,6 +1953,54 @@ $("#dlg").addEventListener("click", ev => {
 // ====================================================================================================
 // Settings
 // ====================================================================================================
+// ---------- sync between devices ----------
+let syncState = "", syncError = "", syncTimer = 0;
+function syncText() {
+  const c = sync.config();
+  if (!c) return "";
+  if (syncState === "error") return syncError;
+  if (syncState === "busy") return "Syncing…";
+  return c.at ? "Synced " + new Date(c.at).toLocaleString("en-US", {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) : "Not synced yet.";
+}
+const sync = makeSync({
+  fetch: (u, o) => fetch(u, o), store: localStorage, get: () => S,
+  put(obj) {
+    const cur = stable(S.cur);
+    S = adopt(obj);
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    applyLook(); headline();
+    if (route !== "drill" || stable(S.cur) !== cur) render();
+  },
+  note(state, text) {
+    if (state === "error" && syncState !== "error") toast("Sync failed: " + text);
+    syncState = state; syncError = text || "";
+    const el = $("#syncnote");
+    if (el) el.textContent = syncText();
+  }
+});
+function syncSoon(ms) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncTimer = 0; sync.run(); }, ms);
+}
+onSave = () => { if (sync.config()) syncSoon(5000); };
+document.addEventListener("visibilitychange", () => {
+  if (!sync.config()) return;
+  if (document.visibilityState === "visible") syncSoon(0);
+  else if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; save(true); clearTimeout(syncTimer); sync.run(); }
+});
+window.addEventListener("online", () => { if (sync.config()) syncSoon(0); });
+window.addEventListener("storage", ev => { if (ev.key === KEY) { S = load(); if (route !== "drill") render(); } });   // another tab saved
+function syncSection() {
+  const c = sync.config();
+  return `<h2 style="margin-top:36px">Sync between devices</h2>` + (c
+    ? `<div class="sub">This browser keeps the same record as your other devices, through a secret Gist in your GitHub account. Erasing or loading a backup changes it on every device.</div>
+      <div class="sub" style="margin-top:8px" id="syncnote" role="status">${esc(syncText())}</div>
+      <div class="acts"><button data-act="syncnow">Sync now</button><button class="plain" data-act="syncoff">Stop syncing here</button></div>`
+    : `<div class="sub">Keep the same record on your computer and phone. <a href="https://github.com/settings/tokens/new?scopes=gist&description=vocab-app" target="_blank" rel="noopener">Create a GitHub token</a> with only the <b>gist</b> permission, then paste it here on each device. The token is stored in this browser and can read and change all your Gists.</div>
+      <label><span>GitHub token</span><input type="password" id="synctoken" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label>
+      <div class="acts"><button data-act="syncon">Start syncing</button></div>`);
+}
+
 function renderSettings() {
   const st = stats();
   $("#view").innerHTML = `<div class="set">
@@ -1855,11 +2021,12 @@ function renderSettings() {
       <label><span>Results<small>words flying into the pyramid after a drill</small></span><select data-set="show">${opts(SHOW, S.set.show || "")}</select></label>
     </section>
     <section class="rec"><h2>Your record</h2>
-      <div class="sub">Your progress is saved in this browser only. Save a backup file from time to time, or to move to another browser or device.</div>
+      <div class="sub">Your progress is saved in this browser. Turn on sync below to share it between devices, or save a backup file.</div>
       <div class="acts"><button data-act="export">Save backup file</button><button data-act="import">Load backup file…</button>
         <input type="file" id="imp" accept="application/json,.json" hidden></div>
       ${SEED ? `<div class="acts"><button data-act="reseed">Reload the record in my-progress.js (as of ${fmtDay(SEED.asOf || today())})</button></div>` : ""}
       <div class="acts"><button class="danger" data-act="reset">Erase all progress</button></div>
+      ${syncSection()}
       <h2 style="margin-top:36px">About</h2>
       <div class="sub">${num(st.total)} words and phrases, CEFR A1–C2, plus everyday and workplace expressions. Built ${fmtDate(DATA.built)}.</div>
       <div class="sub" style="margin-top:8px">Word levels: <a href="http://www.cefr-j.org/" target="_blank" rel="noopener">The CEFR-J Wordlist Version 1.5</a>, compiled by Yukio Tono, Tokyo University of Foreign Studies; and the Octanove Vocabulary Profile C1/C2 by <a href="http://www.octanove.com/" target="_blank" rel="noopener">Octanove Labs</a> (CC BY-SA 4.0), via <a href="https://github.com/openlanguageprofiles/olp-en-cefrj" target="_blank" rel="noopener">Open Language Profiles</a>. Meanings, pronunciations, example sentences, and similar and opposite words were written for this app.</div>
@@ -1936,6 +2103,18 @@ $("#view").addEventListener("click", ev => {
     return;
   }
   if (a === "import") return $("#imp").click();
+  if (a === "syncon") {
+    const token = $("#synctoken").value.trim();
+    if (!token) return toast("Paste your GitHub token first.");
+    syncState = "";
+    sync.connect(token).then(() => {
+      if (syncState === "ok") toast("Sync is on."); else sync.disconnect();
+      if (route === "settings") renderSettings();
+    });
+    return;
+  }
+  if (a === "syncnow") return sync.run();
+  if (a === "syncoff") return twoStep(b, "syncoff", () => { sync.disconnect(); renderSettings(); });
   if (a === "reseed") return twoStep(b, "seed", () => { S = fromSeed(); save(true); applyLook(); toast("Record reloaded."); render(); });
   if (a === "reset") return twoStep(b, "reset", () => { S = adopt(null); save(true); applyLook(); toast("All progress erased."); go("home"); });
 });
@@ -2025,6 +2204,7 @@ document.addEventListener("keydown", ev => {
 
 applyLook();
 render();
+if (sync.config()) sync.run();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (route === "home") drawGrowth(); });
 })();
 </script>
