@@ -1025,7 +1025,9 @@ function loadVoices() {
   voices = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
   if (!voices.length) return;
   const us = voices.filter(v => /^en[-_]US/i.test(v.lang));
-  voice = voices.find(v => v.name === S.set.voice) || null;
+  let mine = S.set.voice;   // the voice belongs to this device: it is not synced
+  try { mine = localStorage.getItem("vocab-app:voice") || mine; } catch (e) {}
+  voice = voices.find(v => v.name === mine) || null;
   for (const re of PREFER) { if (voice) break; voice = us.find(v => re.test(v.name)) || null; }
   voice = voice || us.find(v => v.localService) || us[0] || voices[0];
   document.querySelectorAll("select.voice").forEach(fillVoices);
@@ -1045,7 +1047,7 @@ if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener("vo
 document.addEventListener("change", ev => {
   if (!ev.target.matches("select.voice")) return;
   voice = voices[+ev.target.value];
-  S.set.voice = voice.name; save();
+  try { localStorage.setItem("vocab-app:voice", voice.name); } catch (e) {}
   say("Hello, this is how I sound.");
 });
 async function copy(text) {
