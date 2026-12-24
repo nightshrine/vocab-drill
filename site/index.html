@@ -453,6 +453,10 @@ const SEED = (typeof window !== "undefined" && window.VOCAB_SEED) || null;
 const CATS = ["daily", "business", "listening"];
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const IV = {1: 3, 2: 7, 3: 14, 4: 30};          // days until the next review, by stage
+const CHECK_IV = [90, 180];                      // days until the 1st and the 2nd check of a mastered word
+const DROP = 2;                                  // a forgotten word goes down this many stages (never below 1)
+const DUE_MAX = 0.8;                             // share of a drill for the words whose review day has come
+const REVIEW_SHARE = 0.35;                       // with fewer due words, words seen before fill reviews up to this share
 const WT = {1: 0.4, 2: 0.6, 3: 0.8, 4: 0.9};    // how much a learning word counts in the vocabulary size
 const RECALL_STAGE = 3;                          // from this stage the card is Japanese → English
 const A2_UPPER = 3000;
@@ -508,6 +512,7 @@ function pyRound(x) {  // Python's round(): halves go to the even number
 // State (kept in localStorage). One record per word: [stage, date learned, times shown, last shown, mark]
 //   stage 0 = not learned · 1–4 = learning · 5 = mastered
 //   mark  "ok" / "cm" = recalled in the A1–B1 check · "skip" = already known · "miss" = missed in the check
+//         "f" = forgotten at the last review (the date is that day) · "c1" / "c2" = mastered, and passed 1 / 2 checks
 // ====================================================================================================
 const KEY = "vocab-app:v1";
 const ZERO = Object.freeze([0, "", 0, "", ""]);
@@ -524,8 +529,11 @@ function adopt(obj) {
   if (s.cur) {
     const keep = s.cur.items.map((it, i) => (BY[it.k] ? i : -1)).filter(i => i >= 0);
     s.cur.items = keep.map(i => s.cur.items[i]);
-    s.cur.marks = keep.map(i => s.cur.marks[i] || 0);
-    s.cur.i = Math.min(s.cur.i || 0, s.cur.items.length);
+    // null = no answer yet. Drills started before 2026-12-24 kept 0 for that too: there, 0 from the current card on is no answer
+    const at = s.cur.i || 0, nulls = s.cur.nulls;
+    s.cur.marks = keep.map(i => s.cur.marks[i] || (s.cur.marks[i] === 0 && (nulls || i < at) ? 0 : null));
+    s.cur.nulls = 1;
+    s.cur.i = Math.min(at, s.cur.items.length);
     if (!s.cur.items.length) s.cur = null;
   }
   return s;
@@ -548,7 +556,12 @@ const R = k => S.w[k] || ZERO;
 const M = k => S.w[k] || (S.w[k] = [0, "", 0, "", ""]);
 const isLearning = e => { const s = R(e.k)[0]; return s >= 1 && s <= 4; };
 const isKnown = r => r[0] === 5 && (r[4] === "ok" || r[4] === "skip");
-const dueDay = r => addDays(r[1], IV[r[0]] || 30);
+function dueDay(r) {  // the day of the next review, or of the next check of a mastered word. "" = none
+  if (!r[1] || !r[0]) return "";
+  if (r[0] < 5) return addDays(r[1], IV[r[0]]);
+  return ["ok", "cm", "skip", "c2"].includes(r[4]) ? "" : addDays(r[1], CHECK_IV[r[4] === "c1" ? 1 : 0]);
+}
+const isDue = (r, T) => { const d = dueDay(r); return !!d && d <= T; };
 
 // ---------- vocabulary size and level ----------
 function computeV() {
@@ -613,17 +626,26 @@ function pick(n) {
   const last = e => R(e.k)[3] || "";
   const last3 = new Set([].concat(...(S.recent || [])));
   const mix = levelMix(computeV());
-  const nL = halfUp(n / 4), rest = n - nL;
+
+  // 1. words whose review day has come, of all categories together (most overdue first, up to 30% phrases)
+  const nDue = halfUp(n * DUE_MAX);
+  let duePhr = Math.floor(nDue * 0.3);
+  const due = WORDS.filter(e => !(e.fl & 8) && R(e.k)[3] !== T && isDue(R(e.k), T))
+    .sort((a, b) => cmp(dueDay(R(a.k)), dueDay(R(b.k)))).filter(e => !isPhrase(e.w) || duePhr-- > 0).slice(0, nDue);
+  const left = n - due.length, againShare = left ? Math.max(0, n * REVIEW_SHARE - due.length) / left : 0;
+
+  // the rest of the drill, by category
+  const nL = halfUp(left / 4), rest = left - nL;
   const plan = {daily: rest - Math.floor(rest / 2), business: Math.floor(rest / 2), listening: nL};
 
   // the ladder (A1 → A2 → B1): words not learned yet. Never shown first, then the ones shown longest ago
   const ladder = WORDS.filter(e => LADDER.includes(e.lv) && !isLearning(e) && usable(e))
     .sort((a, b) => LADDER.indexOf(a.lv) - LADDER.indexOf(b.lv) || cmp(last(a), last(b)) || a.ad - b.ad);
 
-  const batch = [], short = {};
+  const batch = due.map(e => ({c: e.c, e, why: "due"})), short = {};
   for (const c of CATS) {
     const size = plan[c], chosen = [], taken = new Set();
-    const nRev = halfUp(size * 0.35), nRevMax = halfUp(size * 0.4);
+    const nRev = halfUp(size * againShare);
     const phrRevCap = size <= 15 ? 1 : 2, phrCap = Math.floor(size * 0.3);
     let phr = 0, phrRev = 0;
     const take = (e, review, why) => {
@@ -638,15 +660,6 @@ function pick(n) {
       if (ph) { phr++; if (review) phrRev++; }
       return true;
     };
-    // 1. learning words whose review day has come (most overdue first)
-    const due = [];
-    for (const e of WORDS) {
-      if (e.c !== c || !isLearning(e) || !usable(e) || !R(e.k)[1]) continue;
-      const dd = dueDay(R(e.k));
-      if (dd <= T) due.push([dd, e]);
-    }
-    due.sort((a, b) => cmp(a[0], b[0]));
-    for (const [, e] of due) { if (chosen.length >= nRevMax) break; take(e, true, "due"); }
     // 2. words shown before but not learned (shown most often first, then longest ago)
     let again = WORDS.filter(e => seen(e) && !isLearning(e) && e.c === c && usable(e))
       .sort((a, b) => R(b.k)[2] - R(a.k)[2] || cmp(last(a), last(b)));
@@ -724,7 +737,7 @@ function pick(n) {
     }
     if (ok) break;
   }
-  seq.forEach(x => { x.r = isLearning(x.e) && R(x.e.k)[0] >= RECALL_STAGE; });   // Japanese → English card
+  seq.forEach(x => { x.r = R(x.e.k)[0] >= RECALL_STAGE; });   // Japanese → English card (also the checks of mastered words)
   return {seq, short};
 }
 function shuffle(a) {
@@ -737,14 +750,14 @@ function startDrill(n) {
   seq.forEach(x => { const r = M(x.e.k); r[2]++; r[3] = T; });   // shown today (as vd.py writes history.md when it picks)
   S.days[T] = (S.days[T] || 0) + seq.length;
   S.recent = (S.recent || []).concat([seq.map(x => x.e.k)]).slice(-3);
-  S.cur = {date: T, items: seq.map(x => ({k: x.e.k, c: x.c, r: x.r ? 1 : 0, y: x.why})), marks: seq.map(() => 0), i: 0};
+  S.cur = {date: T, items: seq.map(x => ({k: x.e.k, c: x.c, r: x.r ? 1 : 0, y: x.why})), marks: seq.map(() => null), nulls: 1, i: 0};
   S.set.n = n;
   save(true);
   return true;
 }
 
 // ====================================================================================================
-// Recording the result (vd.py learn). marks: 0 don't know · 1 know · 2 master
+// Recording the result (vd.py learn). marks: null no answer · 0 don't know · 1 know · 2 master
 // ====================================================================================================
 function stats() {
   const T = today();
@@ -765,15 +778,18 @@ function stats() {
     if (!hidden && !s && st.ladder[e.lv] !== undefined) st.ladder[e.lv]++;
     if (s >= 1 && s <= 4) {
       st.learning++; st.stage[s]++;
-      if (!hidden && r[1] && dueDay(r) <= T) st.due++;
-      if (r[1] === T) { if (s === 1) st.todayNew++; else st.todayRev++; if (s > RECALL_STAGE) st.activeToday++; }
-      if (week.has(r[1])) st.weekLearned++;
+      if (!hidden && isDue(r, T)) st.due++;
+      if (r[4] !== "f") {   // the date of a forgotten word is not a day it was learned
+        if (r[1] === T) { if (s === 1) st.todayNew++; else st.todayRev++; if (s > RECALL_STAGE) st.activeToday++; }
+        if (week.has(r[1])) st.weekLearned++;
+      }
       if (s > RECALL_STAGE) st.active++;
       mw(e);
     } else if (s === 5) {
       if (isKnown(r)) { st.known++; if (r[4] === "ok") st.active++; }
       else {
         st.mastered++; st.active++;
+        if (!hidden && isDue(r, T)) st.due++;
         if (r[1] === T) { st.todayMast++; st.activeToday++; }
         if (week.has(r[1])) st.weekLearned++;
         if (r[4] !== "cm") mw(e);
@@ -804,14 +820,23 @@ function mwLine(st) {
 }
 function commit() {
   const cur = S.cur, T = today();
-  const words = [], mwords = [], rows = [];   // rows: [key, mark, stage before, stage after], for the report
+  const words = [], mwords = [], missed = [], rows = [];   // rows: [key, mark, stage before, stage after], for the report
   cur.items.forEach((it, i) => {
-    const mk = cur.marks[i], e = BY[it.k], r = M(it.k), was = r[0];
-    if (mk === 2) { r[0] = 5; r[1] = T; if (isKnown(r)) r[4] = ""; mwords.push(e.w); }
-    else if (mk === 1) {
+    // in the list, a word without a tick is a word you don't know. A card without an answer changes nothing: it stays due
+    const mk = cur.marks[i] === null && S.set.mode === "list" ? 0 : cur.marks[i];
+    if (mk === null) return;
+    const e = BY[it.k], r = M(it.k), was = r[0];
+    if (mk === 0) {
+      missed.push(e.w);
+      if (was) { r[0] = Math.max(1, was - DROP); r[1] = T; r[4] = "f"; }   // forgotten: down, and the days are counted again from today
+    } else if (was === 5) {                                                // a check of a mastered word
       words.push(e.w);
-      if (r[0] >= 1 && r[0] <= 4) { r[0]++; r[1] = T; }       // stage +1; after stage 4 the word is mastered
-      else if (r[0] === 0) { r[0] = 1; r[1] = T; }
+      if (isDue(r, T)) { r[4] = r[4] === "c1" ? "c2" : "c1"; r[1] = T; }
+    } else {
+      if (r[4] === "f") r[4] = "";
+      if (mk === 2) { r[0] = 5; if (isKnown(r)) r[4] = ""; mwords.push(e.w); }
+      else { r[0]++; words.push(e.w); }                                    // stage +1; after stage 4 the word is mastered
+      r[1] = T;
     }
     rows.push([it.k, mk, was, r[0]]);
   });
@@ -836,7 +861,7 @@ function commit() {
   lines.push(`Active      ${num(st.active)} words  (recalled from Japanese, today +${st.activeToday})`, mwLine(st));
   const celebrate = st.seenToday >= goal && S.celebrated !== T;
   if (celebrate) S.celebrated = T;
-  S.last = {date: T, words, mwords, missed: cur.items.filter((it, i) => !cur.marks[i]).map(it => BY[it.k].w), lines, celebrate,
+  S.last = {date: T, words, mwords, missed, lines, celebrate,
     seen: st.seenToday, goal, rows, v0: last, v};
   S.cur = null;
   save(true);
@@ -1209,7 +1234,8 @@ function renderHome() {
     <ol>
       <li>Choose how many words to study and press <b>Start</b>. New words begin at A1 and go up.</li>
       <li>On each card press <kbd>K</kbd> if you know it, <kbd>L</kbd> if you know it perfectly (master), <kbd>J</kbd> if you don't.</li>
-      <li>Words you know come back after 3, 7, 14 and 30 days. From the third review you must recall the English word from Japanese. After the last review the word is mastered.</li>
+      <li>Words you know come back after 3, 7, 14 and 30 days. From the third review you must recall the English word from Japanese. After the last review the word is mastered, and it is checked again 90 days later and 180 days after that.</li>
+      <li>If you forget a word, it goes down two stages and comes back sooner. Due reviews come first and fill up to 80% of a drill.</li>
     </ol>
     <div class="sub">Not a beginner? Mark the easy levels as already known (you can still change single words in <a href="#words">Words</a>):</div>
     <div class="sizes">
@@ -1238,7 +1264,7 @@ function renderHome() {
       <div class="meter"><i style="width:${Math.min(100, st.seenToday / goal * 100)}%"></i></div></div>
     <div><div class="lab">Learned today</div><div class="val">${num(st.todayNew + st.todayRev + st.todayMast)}</div>
       <div class="sub">${st.todayNew} new, ${st.todayRev + st.todayMast} reviewed</div></div>
-    <div><div class="lab">Due for review</div><div class="val">${num(st.due)}</div><div class="sub">learning words whose day has come</div></div>
+    <div><div class="lab">Due for review</div><div class="val">${num(st.due)}</div><div class="sub">words whose review day has come</div></div>
     <div><div class="lab">Streak</div><div class="val">${st.streak} <small>day${st.streak !== 1 ? "s" : ""}</small></div>
       <div class="sub">7 days: ${num(st.weekSeen)} seen, ${num(st.weekLearned)} learned</div></div>
   </section>
@@ -1268,7 +1294,7 @@ function renderHome() {
   drawGrowth();
   startPyramid(v, T);
   const hot = new Set();
-  WORDS.forEach(x => { const r = R(x.k); if (r[0] && r[1] === T && !isKnown(r)) hot.add(x.k); });
+  WORDS.forEach(x => { const r = R(x.k); if (r[0] && r[1] === T && !isKnown(r) && r[4] !== "f") hot.add(x.k); });
   startMap(hot, false);
 }
 function rangeButtons() {
@@ -1482,10 +1508,10 @@ function begin() { if (startDrill(S.set.n || 30)) resume(); }
 // Drill — one card at a time, or the list (the same keys as the vocab drill page)
 // ====================================================================================================
 const HELP = "Space show answer · Enter / R hear word · E hear example · N copy word · M copy example · J don't know · K know · L master · ← back · → next";
-const LIST_HELP = "Tick the words you know (left box). Tick \"master\" only for words you know perfectly. On JA → EN cards, tick only if you recalled the English word. Tap a card to hear the word, or the example to hear the sentence. Then press Finish.";
+const LIST_HELP = "Tick the words you know (left box). Tick \"master\" only for words you know perfectly. On JA → EN cards, tick only if you recalled the English word. A word without a tick counts as one you don't know. Tap a card to hear the word, or the example to hear the sentence. Then press Finish.";
 let started = false, opened = false, shownAll = false, noteTimer = null, armed = 0, speakFirst = false;
 const dItems = () => S.cur.items.map((it, i) => Object.assign({n: i + 1, r: it.r, y: it.y}, BY[it.k], {idx: i}));
-const nKnow = () => S.cur.marks.filter(x => x === 1).length, nMast = () => S.cur.marks.filter(x => x === 2).length;
+const nKnow = () => S.cur.marks.filter(x => x === 1).length, nMast = () => S.cur.marks.filter(x => x === 2).length, nNo = () => S.cur.marks.filter(x => x === 0).length;
 const tally = () => `<b>${nKnow() + nMast()}</b> known${nMast() ? `, <b>${nMast()}</b> of them mastered` : ""}`;
 function renderDrill() {
   const items = dItems(), N = items.length, nRec = items.filter(x => x.r).length, mode = S.set.mode === "list" ? "list" : "card";
@@ -1547,14 +1573,14 @@ function ticksHtml(marks, at) {
   let h = "";
   for (let s = 0; s < N; s += z) {
     const part = marks.slice(s, s + z);
-    h += `<span style="flex-grow:${part.length}">${part.map((k, j) => `<i class="${s + j === at ? "at" : k || s + j < at ? "m" + k : ""}"></i>`).join("")}</span>`;
+    h += `<span style="flex-grow:${part.length}">${part.map((k, j) => `<i class="${s + j === at ? "at" : k !== null && (k || s + j < at) ? "m" + k : ""}"></i>`).join("")}</span>`;
   }
   return `<div class="ticks" aria-hidden="true">${h}</div>`;
 }
 const WHY = {due: "review", again: "seen before", "new": "new"};
 function cardHtml(x) {
   const st = R(x.k)[0], src = x.src ? `<div class="src">(${esc(x.src)})</div>` : "";
-  const meta = `<div class="cmeta">${x.lv ? `<span class="lv">${x.lv}</span>` : ""}<span>${WHY[x.y] || ""}${st >= 1 && st <= 4 ? `, stage ${st} of 4` : ""}</span>${x.r ? '<span class="jaen">JA → EN</span>' : ""}</div>`;
+  const meta = `<div class="cmeta">${x.lv ? `<span class="lv">${x.lv}</span>` : ""}<span>${WHY[x.y] || ""}${st >= 1 && st <= 4 ? `, stage ${st} of 4` : st === 5 ? ", mastered" : ""}</span>${x.r ? '<span class="jaen">JA → EN</span>' : ""}</div>`;
   const word = `<div class="cword${wsize(x.w)}" data-act="word">${esc(x.w)}${SPK}</div><div class="cpron">${esc(x.p)}</div>`;
   const ex = `<div class="cex" data-act="ex">${exSpk(x)}</div>`, ej = x.ej ? `<div class="cej">${esc(x.ej)}</div>` : "";
   return x.r ? `${meta}<div class="cja">${esc(x.m)}</div><div class="cex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
@@ -1587,8 +1613,9 @@ function renderCard(turn) {   // turn: 0 / 1 / 2 = the old card leaves with this
       <div class="say1 legendk"><kbd>Space</kbd><span>show the answer</span><kbd>J</kbd><span>don't know</span><kbd>K</kbd><span>know</span><kbd>L</kbd><span>master</span><kbd>Enter</kbd><span>hear the word, <kbd>E</kbd> the example</span></div>`;
     keys = `<button class="primary" data-act="go">Start <kbd>Space</kbd></button>`;
   } else if (at >= N) {
-    body = `<div class="say1"><div class="bigt">That was the last card</div>
-      <dl><div><dt>Know</dt><dd>${nKnow()}</dd></div><div><dt>Master</dt><dd>${nMast()}</dd></div><div><dt>Don't know</dt><dd>${N - nKnow() - nMast()}</dd></div></dl></div>`;
+    const nSkip = N - nKnow() - nMast() - nNo();
+    body =`<div class="say1"><div class="bigt">That was the last card</div>
+      <dl><div><dt>Know</dt><dd>${nKnow()}</dd></div><div><dt>Master</dt><dd>${nMast()}</dd></div><div><dt>Don't know</dt><dd>${nNo()}</dd></div>${nSkip ? `<div><dt>No answer</dt><dd>${nSkip}</dd></div>` : ""}</dl></div>`;
     keys = `<button data-act="back" title="Back">◀ <kbd>←</kbd></button><button class="primary" data-act="save">Save results <kbd>Enter</kbd></button>`;
   } else {
     mk = cur.marks[cur.i];
@@ -1681,7 +1708,8 @@ function renderReport() {
   const rows = (L.rows || old(L.words, 1).concat(old(L.mwords, 2), old(L.missed, 0))).filter(r => BY[r[0]]);
   const got = rows.filter(r => r[1] === 1), mas = rows.filter(r => r[1] === 2), not = rows.filter(r => !r[1]);
   const v1 = L.v === undefined ? st.v : L.v, v0 = L.v0 === undefined || L.v0 === null ? v1 : L.v0, up = v1 - v0;
-  const move = r => (!r[3] || !r[1] ? "" : r[3] === 5 ? "mastered" : r[2] >= 1 ? `stage ${r[2]} → ${r[3]}` : "new");
+  const move = r => (!r[3] ? "" : r[2] === 5 ? (r[3] === 5 ? "still mastered" : `mastered → stage ${r[3]}`) : r[3] === 5 ? "mastered"
+    : r[2] === r[3] ? `stage ${r[3]}` : r[2] >= 1 ? `stage ${r[2]} → ${r[3]}` : "new");
   const idx = rs => (rs.length ? `<div class="idx">${rs.map(r => `<button data-k="${esc(r[0])}"><b>${esc(BY[r[0]].w)}</b><span>${esc(BY[r[0]].m)}</span><small>${move(r)}</small></button>`).join("")}</div>` : `<p class="sub">None this time.</p>`);
   // today so far, and what the goal asks of today
   const isToday = L.date === T, before = S.log.filter(x => x[0] < L.date).pop(), base = isToday && before ? before[1] : v0;
@@ -1862,11 +1890,11 @@ function filterWords() {
     if (qq && !e.k.includes(qq) && !e.m.toLowerCase().includes(qq)) return false;
     return true;
   });
-  const isDue = e => isLearning(e) && R(e.k)[1] && dueDay(R(e.k)) <= T && !(e.fl & 8);
+  const wordDue = e => isDue(R(e.k), T) && !(e.fl & 8);
   const cnt = {all: base.length, due: 0};
-  base.forEach(e => { const s = status(e); cnt[s] = (cnt[s] || 0) + 1; if (isDue(e)) cnt.due++; });
-  rows = WF.st === "all" ? base : base.filter(e => (WF.st === "due" ? isDue(e) : status(e) === WF.st));
-  const rev = e => (isLearning(e) && R(e.k)[1] ? dueDay(R(e.k)) : "9999");
+  base.forEach(e => { const s = status(e); cnt[s] = (cnt[s] || 0) + 1; if (wordDue(e)) cnt.due++; });
+  rows = WF.st === "all" ? base : base.filter(e => (WF.st === "due" ? wordDue(e) : status(e) === WF.st));
+  const rev = e => dueDay(R(e.k)) || "9999";
   const sorts = {
     level: (a, b) => lvIdx(a) - lvIdx(b) || a.i - b.i,
     az: (a, b) => cmp(a.k, b.k),
@@ -1891,9 +1919,9 @@ function paintWords() {
     const e = rows[i], r = R(e.k), s = status(e);
     let stt = "—";
     if (s === "learning") {
-      const dd = r[1] ? dueDay(r) : "";
-      stt = `<span class="dots">${"<i></i>".repeat(r[0])}${'<i class="o"></i>'.repeat(4 - r[0])}</span><small class="${dd && dd <= T ? "due" : ""}">${dd && dd <= T ? "due" : dd ? fmtDay(dd) : ""}</small>`;
-    } else if (s === "mastered") stt = `<i class="st k-m"></i>Mastered`;
+      const dd = dueDay(r);
+      stt =`<span class="dots">${"<i></i>".repeat(r[0])}${'<i class="o"></i>'.repeat(4 - r[0])}</span><small class="${dd && dd <= T ? "due" : ""}">${dd && dd <= T ? "due" : dd ? fmtDay(dd) : ""}</small>`;
+    } else if (s === "mastered") stt = `<i class="st k-m"></i>Mastered${isDue(r, T) ? '<small class="due">due</small>' : ""}`;
     else if (s === "known") stt = `Known`;
     else if (s === "seen") stt = `Seen ${r[2]}×`;
     html += `<div class="wrow" style="top:${i * H}px" data-k="${esc(e.k)}"><span class="wlv">${e.lv || "–"}</span><span class="ww">${esc(e.w)}</span>` +
@@ -1908,7 +1936,7 @@ function paintWords() {
 window.addEventListener("scroll", () => { if (route === "words") paintWords(); }, {passive: true});
 function openWord(k) {
   const e = BY[k], r = R(k), s = status(e), T = today(), d = $("#dlg");
-  const dd = s === "learning" && r[1] ? dueDay(r) : "";
+  const dd = dueDay(r);
   const kind = (e.fl & 1) ? "phrasal verb" : (e.fl & 2) ? "phrase" : "word";
   untip();
   d.innerHTML = `<div class="cmeta">${e.lv ? `<span class="lv">${e.lv}</span>` : ""}<span>${kind}, ${e.c}</span></div>
@@ -1917,8 +1945,8 @@ function openWord(k) {
     <div class="cex" data-say="${esc(e.e)}">${exSpk(e)}</div>${e.ej ? `<div class="cej">${esc(e.ej)}</div>` : ""}${relHtml(e)}${e.src ? `<div class="src">(${esc(e.src)})</div>` : ""}
     <div class="facts">
       <div><span>Status</span><b>${statusText(e)}</b></div>
-      ${r[1] ? `<div><span>${s === "learning" ? "Last learned" : "Since"}</span><b>${fmtDate(r[1])}</b></div>` : ""}
-      ${dd ? `<div><span>Next review</span><b>${dd <= T ? "due now" : fmtDate(dd)}${r[0] >= RECALL_STAGE ? ", from Japanese" : ""}</b></div>` : ""}
+      ${r[1] ? `<div><span>${r[4] === "f" ? "Forgotten" : s === "learning" ? "Last learned" : r[4] === "c1" || r[4] === "c2" ? "Last checked" : "Since"}</span><b>${fmtDate(r[1])}</b></div>` : ""}
+      ${dd ? `<div><span>${r[0] === 5 ? "Next check" : "Next review"}</span><b>${dd <= T ? "due now" : fmtDate(dd)}${r[0] >= RECALL_STAGE ? ", from Japanese" : ""}</b></div>` : ""}
       <div><span>Shown</span><b>${r[2]} time${r[2] !== 1 ? "s" : ""}${r[3] ? ", last " + fmtDate(r[3]) : ""}</b></div>
     </div>
     <div class="acts">${r[0] === 5 ? "" : `<button data-set="5" data-k="${esc(k)}">Mark as mastered</button>`}
@@ -1942,7 +1970,7 @@ $("#dlg").addEventListener("click", ev => {
   if (!b) return;
   if (b.dataset.set !== "close") {
     const r = M(b.dataset.k);
-    if (b.dataset.set === "5") { r[0] = 5; r[1] = today(); if (isKnown(r)) r[4] = ""; }
+    if (b.dataset.set === "5") { r[0] = 5; r[1] = today(); if (isKnown(r) || r[4] === "f") r[4] = ""; }
     else { r[0] = 0; r[1] = ""; if (r[4] !== "miss") r[4] = ""; }
     logV(); save(true);
     toast(b.dataset.set === "5" ? "Marked as mastered." : "Back to not learned.");
