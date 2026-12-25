@@ -7,7 +7,7 @@
 ## できること
 
 - 約 10,700 の単語・句動詞・決まり文句（CEFR A1〜C2）。意味・発音・例文・例文の日本語訳・似た意味の語と反対の意味の語つき
-- 1 回に学ぶ語数を選んで、カード（または一覧）で学習。Space で答え、K = 知っている、L = 完全に覚えた、J = 知らない。単語と例文は読み上げられる
+- 1 回に学ぶ語数を選んで、カード（または一覧）で学習。Space で答え、K = 知っている、L = 完全に覚えた、J = 知らない。単語・例文・似た意味の語は、英語の音声で読み上げる
 - 覚えた語は 3・7・14・30 日後に復習。3 回目の復習からは、日本語から英語を思い出すカードになる。最後の復習を越えると定着し、その 90 日後と、さらに 180 日後にもう一度確かめる
 - 忘れた語は 2 段階下がり（定着した語は 3 段階目に戻り）、早めにまた出る。答えなかったカードは変わらない
 - 復習の日が来た語を古い順に、1 回の 8 割まで先に出す。残りが新しい語
@@ -23,6 +23,7 @@
 | ファイル | 内容 |
 |---|---|
 | `site/index.html` | アプリと単語データ（1 ファイル。手元の単語バンクから生成） |
+| `site/audio/` | 読み上げの音声（mp3、約 3 万本）。ファイル名は中身の文から決まる |
 | `.github/workflows/deploy.yml` | main への push で `site/` を GitHub Pages に公開する |
 
 ## 手元での見方
@@ -31,7 +32,7 @@
 
 ## デプロイ
 
-main に入ると GitHub Actions が `site/` を GitHub Pages に公開します（1 分ほど）。
+main に入ると GitHub Actions が `site/` を GitHub Pages に公開します（数分）。
 
 ## 単語レベルの出典
 
@@ -39,3 +40,10 @@ main に入ると GitHub Actions が `site/` を GitHub Pages に公開します
 - Octanove Vocabulary Profile C1/C2 1.0, Octanove Labs, CC BY-SA 4.0. https://github.com/openlanguageprofiles/olp-en-cefrj
 
 意味・発音・例文・訳・似た語・反対の語は、このアプリのために書いたものです。
+
+## 音声の出典
+
+- 声: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) v1.0 の Heart（af_heart）。hexgrad、Apache License 2.0。人の録音ではなく、AI の合成音声です
+- 実行に使ったもの: [Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)、[kokoro-js](https://www.npmjs.com/package/kokoro-js)（どちらも Apache License 2.0）
+
+音声を読み込めないとき（つながっていないときなど）は、その端末に入っている英語の声で読み上げます。
