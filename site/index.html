@@ -1527,7 +1527,7 @@ function begin() { if (startDrill(S.set.n || 30)) resume(); }
 // ====================================================================================================
 // Drill — one card at a time, or the list (the same keys as the vocab drill page)
 // ====================================================================================================
-const HELP = "Space show answer · Enter / R hear word · E hear example · N copy word · M copy example · J don't know · K know · L master · ← back · → next";
+const HELP = "Space show answer · Enter / R hear word · H hear example · N copy word · M copy example · J don't know · K know · L master · ← back · → next";
 const LIST_HELP = "Tick the words you know (left box). Tick \"master\" only for words you know perfectly. On JA → EN cards, tick only if you recalled the English word. A word without a tick counts as one you don't know. Tap a card to hear the word, or the example to hear the sentence. Then press Finish.";
 let started = false, opened = false, shownAll = false, noteTimer = null, armed = 0, speakFirst = false;
 const dItems = () => S.cur.items.map((it, i) => Object.assign({n: i + 1, r: it.r, y: it.y}, BY[it.k], {idx: i}));
@@ -1629,7 +1629,7 @@ function renderCard(turn) {   // turn: 0 / 1 / 2 = the old card leaves with this
     const again = cur.i > 0 && cur.i < N;
     body = `<div class="say1"><div class="bigt">${again ? "Continue from card " + (cur.i + 1) : N + " words"}</div>
       <p>The word is read aloud on each card. Say the meaning to yourself, then slide the red sheet away.</p></div>
-      <div class="say1 legendk"><kbd>Space</kbd><span>show the answer</span><kbd>J</kbd><span>don't know</span><kbd>K</kbd><span>know</span><kbd>L</kbd><span>master</span><kbd>Enter</kbd><span>hear the word, <kbd>E</kbd> the example</span></div>`;
+      <div class="say1 legendk"><kbd>Space</kbd><span>show the answer</span><kbd>J</kbd><span>don't know</span><kbd>K</kbd><span>know</span><kbd>L</kbd><span>master</span><kbd>Enter</kbd><span>hear the word, <kbd>H</kbd> the example</span></div>`;
     keys = `<button class="primary" data-act="go">Start <kbd>Space</kbd></button>`;
   } else if (at >= N) {
     const nSkip = N - nKnow() - nMast() - nNo();
@@ -2255,7 +2255,7 @@ document.addEventListener("keydown", ev => {
   const N = S.cur.items.length;
   const keyAct = !started ? {Space: "go", Enter: "go"}
     : S.cur.i >= N ? {ArrowLeft: "back", Enter: "save"}
-    : {Space: "show", Enter: "word", KeyJ: "no", KeyK: "know", KeyL: "master", KeyR: "word", KeyE: "ex", KeyN: "cpword", KeyM: "cpex", ArrowLeft: "back", ArrowRight: "next"};
+    : {Space: "show", Enter: "word", KeyJ: "no", KeyK: "know", KeyL: "master", KeyR: "word", KeyH: "ex", KeyN: "cpword", KeyM: "cpex", ArrowLeft: "back", ArrowRight: "next"};
   const a = keyAct[ev.code];
   if (!a) return;
   ev.preventDefault();
