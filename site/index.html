@@ -521,11 +521,15 @@ function blank() {
   return {ver: 1, w: {}, days: {}, log: [], recent: [], seenExtra: 0, vExtra: 0,
     set: {n: 30, goal: 180, target: 0, targetDate: "", mode: "card", hide: false}, cur: null, last: null, celebrated: ""};
 }
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const isCount = x => Number.isFinite(x) && x >= 0;
 function adopt(obj) {
   const s = Object.assign(blank(), obj || {});
   s.set = Object.assign(blank().set, (obj && obj.set) || {});
   s.w = Object.assign(Object.create(null), s.w);
   for (const k in s.w) if (!BY[k]) delete s.w[k];
+  s.got = {};
+  if (obj && isObj(obj.got)) for (const d in obj.got) if (/^\w{1,12}$/.test(d) && isCount(obj.got[d])) s.got[d] = obj.got[d];
   if (s.cur) {
     const keep = s.cur.items.map((it, i) => (BY[it.k] ? i : -1)).filter(i => i >= 0);
     s.cur.items = keep.map(i => s.cur.items[i]);
@@ -613,7 +617,7 @@ function backlogHtml(T) {
   const b = backlog(T), n = `<b>${num(b.due)}</b> review${b.due !== 1 ? "s" : ""} waiting`;
   if (!b.due) return "No reviews are waiting.";
   if (!b.pace) return n + ".";
-  const at = `At your pace, ${num(Math.round(b.pace))} cards a day,`;
+  const at = `At your pace, ${num(Math.round(b.pace))} card${Math.round(b.pace) !== 1 ? "s" : ""} a day,`;
   if (b.days === 0) return `${n}. You can finish them today.`;
   if (b.days !== null) return `${n}. ${at} you catch up in about <b>${b.days} day${b.days !== 1 ? "s" : ""}</b> (${fmtDay(addDays(T, b.days))}).`;
   let need = Math.ceil(b.pace / 10) * 10;
@@ -932,7 +936,7 @@ const sign = x => (x >= 0 ? "+" : "") + x;
 // The token stays in this browser (SYNC_KEY), never in the record, the backup file or the Gist.
 // A three-way merge: "base" is the record both sides had at the last sync on this device.
 // ====================================================================================================
-const SYNC_KEY = "vocab-app:sync", BASE_KEY = "vocab-app:sync-base";
+const SYNC_KEY = "vocab-app:sync", BASE_KEY = "vocab-app:sync-base", TRY_KEY = "vocab-app:sync-try";
 const GIST_FILE = "vocab-progress.json", GIST_DESC = "vocab-app progress (synced by Vocab Drill)";
 const stable = x => JSON.stringify(x, (k, v) => (v && typeof v === "object" && !Array.isArray(v)
   ? Object.keys(v).sort().reduce((o, i) => { o[i] = v[i]; return o; }, {}) : v));
@@ -965,6 +969,7 @@ function mergeRecords(base, mine, theirs) {
   const bl = (asMap(base) || {}).log || {}, ml = asMap(mine).log, rl = asMap(theirs).log;
   out.log = [...new Set([...Object.keys(ml), ...Object.keys(rl), ...Object.keys(bl)])].sort()
     .map(d => [d, one(bl[d], ml[d], rl[d])]).filter(x => x[1] !== undefined);
+  out.got = each("got", (b, m, r) => Math.max(m || 0, r || 0));
   out.set = each("set", (b, m, r) => one(b, m, r));
   if (!base) out.cur = mine.cur || theirs.cur || null;
   return out;
@@ -1004,7 +1009,7 @@ function makeSync(env) {   // env: fetch, store (like localStorage), get(), put(
     let gist = null;
     if (cfg.gist) {
       try { gist = await api(cfg, "/gists/" + cfg.gist); }
-      catch (e) { if (e.status !== 404) throw e; cfg.gist = ""; env.store.removeItem(BASE_KEY); }
+      catch (e) { if (e.status !== 404) throw e; cfg.gist = ""; env.store.removeItem(BASE_KEY); env.store.removeItem(TRY_KEY); }
     }
     if (!cfg.gist) {
       cfg.gist = await findGist(cfg);
@@ -1020,14 +1025,27 @@ function makeSync(env) {   // env: fetch, store (like localStorage), get(), put(
     const now = read(SYNC_KEY);
     if (!now || now.token !== cfg.token) return;            // disconnected while waiting
     const mine = JSON.parse(JSON.stringify(env.get()));
-    const merged = theirs ? mergeRecords(read(BASE_KEY), mine, theirs) : mine;
-    if (theirs && !same(merged, mine)) env.put(JSON.parse(JSON.stringify(merged)));
+    // got = {device: how many times it has sent}. When no answer came back to the last sending, this tells whether it arrived
+    const me = cfg.me = cfg.me || Math.random().toString(36).slice(2, 10), sent = read(TRY_KEY), times = x => (x && x.got && x.got[me]) || 0;
+    const base = sent && times(theirs) === times(sent) ? sent : read(BASE_KEY);
+    const merged = theirs ? mergeRecords(base, mine, theirs) : mine;
+    if (theirs) {
+      if (!same(merged, mine)) env.put(JSON.parse(JSON.stringify(merged)));
+      env.store.setItem(BASE_KEY, JSON.stringify(theirs));  // from here on this device holds all of theirs, even if sending fails
+    }
     if (!theirs || !same(merged, theirs)) {
+      merged.got = Object.assign({}, merged.got, {[me]: Math.max(times(theirs), times(sent), times(merged)) + 1});
+      env.get().got = merged.got;
+      env.store.setItem(SYNC_KEY, JSON.stringify(cfg));
+      env.store.setItem(TRY_KEY, JSON.stringify(merged));
       const files = {[GIST_FILE]: {content: JSON.stringify(merged)}};
       if (cfg.gist) await api(cfg, "/gists/" + cfg.gist, "PATCH", {files});
       else cfg.gist = (await api(cfg, "/gists", "POST", {description: GIST_DESC, public: false, files})).id;
     }
+    const still = read(SYNC_KEY);
+    if (!still || still.token !== cfg.token) return;        // disconnected while sending
     env.store.setItem(BASE_KEY, JSON.stringify(merged));
+    env.store.removeItem(TRY_KEY);
     cfg.at = Date.now();
     env.store.setItem(SYNC_KEY, JSON.stringify(cfg));
     env.note("ok");
@@ -1041,8 +1059,8 @@ function makeSync(env) {   // env: fetch, store (like localStorage), get(), put(
   return {
     run,
     config: () => read(SYNC_KEY),
-    connect(token) { env.store.setItem(SYNC_KEY, JSON.stringify({token, gist: ""})); env.store.removeItem(BASE_KEY); return run(); },
-    disconnect() { env.store.removeItem(SYNC_KEY); env.store.removeItem(BASE_KEY); }
+    connect(token) { env.store.setItem(SYNC_KEY, JSON.stringify({token, gist: ""})); env.store.removeItem(BASE_KEY); env.store.removeItem(TRY_KEY); return run(); },
+    disconnect() { env.store.removeItem(SYNC_KEY); env.store.removeItem(BASE_KEY); env.store.removeItem(TRY_KEY); }
   };
 }
 
@@ -1753,6 +1771,7 @@ function mark(kind) {
 }
 function finishDrill() { commit(); started = false; fresh = true; go("report"); if (sync.config()) syncSoon(0); }
 function act(a) {
+  if (!S.cur) return;
   const cur = S.cur, N = cur.items.length;
   if (a === "go") { started = true; return goCard(cur.i); }
   if (a === "save") return finishDrill();
@@ -2274,6 +2293,7 @@ $("#view").addEventListener("input", ev => {
 function speedLabel(t) { t.closest(".rng").querySelector("output").textContent = secs(+t.value); t.setAttribute("aria-valuetext", secs(+t.value)); }
 function showSpeed(t) { t.value = speed(t.dataset.set); speedLabel(t); }
 function drillClick(ev) {
+  if (!S.cur) return;   // just saved: the next page is not drawn yet
   const t = ev.target;
   if (t.id === "mode") { S.set.mode = S.set.mode === "list" ? "card" : "list"; save(); return renderDrill(); }
   if (t.id === "toggle") { shownAll = !shownAll; return renderDrill(); }
@@ -2295,7 +2315,7 @@ function drillClick(ev) {
 }
 function drillChange(ev) {
   const d = ev.target.closest(".item");
-  if (!d) return;
+  if (!d || !S.cur) return;
   const i = +d.dataset.i, know = d.querySelector("input:not(.mast)"), mast = d.querySelector("input.mast");
   if (ev.target === mast && mast.checked) know.checked = true;
   if (ev.target === know && !know.checked) mast.checked = false;
