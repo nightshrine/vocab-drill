@@ -2131,7 +2131,16 @@ document.addEventListener("visibilitychange", () => {
   else if (unsynced) { save(true); clearTimeout(syncTimer); syncTimer = 0; sync.run(); }
 });
 window.addEventListener("online", () => { if (sync.config()) syncSoon(0); });
-window.addEventListener("storage", ev => { if (ev.key === KEY) { S = load(); if (route !== "drill") render(); } });   // another tab saved
+window.addEventListener("storage", ev => {   // another tab saved
+  if (ev.key !== KEY) return;
+  const shown = () => stable([S.cur, S.set.mode]), was = shown();
+  S = load();
+  if (route === "drill") {
+    if (shown() === was) return;
+    opened = false;   // the other tab moved on: the answer of the next card stays covered
+  }
+  render();
+});
 function syncSection() {
   const c = sync.config();
   return `<h2 style="margin-top:36px">Sync between devices</h2>` + (c
