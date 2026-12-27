@@ -13,6 +13,7 @@
 - 忘れた語は 2 段階下がり（定着した語は 3 段階目に戻り）、早めにまた出る。答えなかったカードは変わらない
 - 復習の日が来た語を古い順に、1 回の 8 割まで先に出す。残りが新しい語
 - 新しい語は A1 → A2 → B1 の順に出る。最初の画面で「A1 は知っている」などと選べば、そこから始められる
+- Grammar タブ: 日本語を見て英語の文を言うカード。よく使う言い回しの別の言い方・より自然な言い方（153 文）と、間違えやすい文の正しい形（84 文）。復習の間隔は単語と同じで、2 回正しく言えた文からは、手がかりが減る。1 日の目標と、「いつまでに何文」の目標を決められ、間に合うペースかどうかが出る。語彙数には数えない
 - 推定語彙数と、いまの CEFR の段が分かるピラミッド、目標日までの予測つきの伸びのグラフ（期間を切り替えられる）、全単語を 1 語 1 マスで並べた図、全単語の一覧と状態
 
 学習の記録はブラウザの中だけに保存されます。別のブラウザや端末に移すときは、Settings の「Save backup file」で書き出し、移した先で「Load backup file」で読み込みます。
@@ -40,7 +41,7 @@ main に入ると GitHub Actions が `site/` を GitHub Pages に公開します
 - The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. http://www.cefr-j.org/
 - Octanove Vocabulary Profile C1/C2 1.0, Octanove Labs, CC BY-SA 4.0. https://github.com/openlanguageprofiles/olp-en-cefrj
 
-意味・発音・例文・訳・似た語・反対の語は、このアプリのために書いたものです。
+意味・発音・例文・訳・似た語・反対の語と、Grammar タブの文・説明は、このアプリのために書いたものです。
 
 ## 音声の出典
 
