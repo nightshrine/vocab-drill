@@ -35,11 +35,17 @@ const must = (x, y, what) => { if (x !== y) throw new Error(`${what}\n    ${Stri
 for (let seed = FROM + 1; seed <= FROM + N; seed++) {
   const r = rng(seed * 77), h = hub(), ds = [device(h, r), device(h, r), device(h, r)], st = ds[0].en.stable, truth = {}; let T = '2026-05-01', goal = null, early = r() < .5;
   h.gists.push({id: 'x', d: 'something else', at: '1', f: 'notes.txt', body: 'mine', n: 1});
-  const listen = (i, a) => {   // 端末ごとに別の文に答える。同じ日に同じ答えをもう一度押すと取り消し
+  const press = (rec, s, q, x, day) => {   // 前の版（2026-12-29 まで）のボタン。開いたままの古いページは、まだこの形で書く
+    const ev = ((rec[s] || {})[q] || []).filter(e => Math.floor(e / 10) !== day), was = ((rec[s] || {})[q] || []).length !== ev.length && rec[s][q].find(e => Math.floor(e / 10) === day) % 10;
+    if (was !== x) ev.push(day * 10 + x);
+    if (ev.length) (rec[s] = rec[s] || {})[q] = ev.sort((m, n) => m - n); else if (rec[s]) { delete rec[s][q]; if (!Object.keys(rec[s]).length) delete rec[s]; }
+    return rec;
+  };
+  const listen = (i, a) => {   // 端末ごとに別の文を読む。古い版では、同じ日に同じ答えをもう一度押すと取り消し
     for (let k = 0; k < 6; k++) {
-      const s = sheets[Math.floor(r() * 4)], q = 1 + i + 3 * Math.floor(r() * 5), x = 1 + Math.floor(r() * 3), key = [s.s, q, a.dayNo(T)].join('|');
-      a.lwrite('rec', a.putAnswer(a.loadRec(), s.s, q, x, a.dayNo(T)));
-      if (truth[key] === x) delete truth[key]; else truth[key] = x;
+      const s = sheets[Math.floor(r() * 4)], q = 1 + i + 3 * Math.floor(r() * 5), x = 1 + Math.floor(r() * 3), old = r() < .5, key = [s.s, q, a.dayNo(T)].join('|');
+      a.lwrite('rec', old ? press(a.loadRec(), s.s, q, x, a.dayNo(T)) : a.markRead(a.loadRec(), s.s, [q], a.dayNo(T)));
+      if (!old) truth[key] ??= 2; else if (truth[key] === x) delete truth[key]; else truth[key] = x;
       const pos = a.cleanPos(a.lread('pos')); pos[s.p] = {i: q, num: String(q), m: q, n: s.n, t: 1e12 + seed * 1000 + k}; a.lwrite('pos', pos);
     }
     if (goal === null && r() < .1 && !early) { goal = 50 + seed; a.lwrite('goal', {w: goal}); a.lwrite('layout', {order: ['Z'], alias: {}, assign: {}, closed: {}}); }
