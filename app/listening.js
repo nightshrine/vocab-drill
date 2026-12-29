@@ -5,11 +5,10 @@
 const LS = (() => {
 const PAGE = /^https?:$/.test(location.protocol) ? (LANG === "zh" ? "../" : "") : "https://nightshrine.github.io/vocab-drill/";
 const UNSORTED = "未分類", ZOOM = [0.88, 1, 1.12, 1.26, 1.4], DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const ANSWER = ["", "didn't get it", "could read it", "heard it"], BUTTON = ["", "Didn't get it", "Could read it", "Heard it"];
 const SHOWN = LANG === "zh" ? "中文" : "English";
 const LV5 = ["A1", "A2", "B1", "B2", "C1–C2"];
 let all = null, mine = [], words = null, wordsErr = false, loadErr = "", loading = null;
-let path = "", editing = false, query = "", listTop = 0, back = false, io = null, posT = 0, armed = false, resetAt = 0;
+let path = "", editing = false, query = "", listTop = 0, back = false, io = null, posT = 0, clock = 0, sents = [], armed = false, resetAt = 0;
 let layout = cleanLayout(lread("layout"));
 const prefs = Object.assign({en: true, tr: true, notes: true, z: 1, more: false}, isObj(lread("prefs")) ? lread("prefs") : {});
 const cache = new Map();
@@ -97,15 +96,15 @@ function store(k, v) {
   if (k !== "prefs") sheetsChanged(k === "pos");
   return true;
 }
-function answer(slug, i, r) {   // the record is read again first, so that an answer given in another tab is not lost
+function keepRead(slug, nums) {   // the record is read again first, so that what another tab saved is not lost
   const goal = loadGoal(), before = counts().total;
-  if (!store("rec", putAnswer(loadRec(), slug, i, r, day()))) return;
+  if (!store("rec", markRead(loadRec(), slug, nums, day()))) return;
   if (before < goal && counts().total >= goal) toast(`This week's goal is reached: ${plural(goal, "sentence")}.`);
 }
 const positions = () => cleanPos(lread("pos"));
 
 // ---------- the list ----------
-const seg = (heard, read, of) => `<div class="l-seg"><i class="k-m" style="width:${heard / of * 100}%"></i><i class="k-l" style="width:${read / of * 100}%"></i></div>`;
+const seg = (read, seen, of) => `<div class="l-seg"><i class="k-l" style="width:${read / of * 100}%"></i><i class="k-s" style="width:${Math.max(0, seen - read) / of * 100}%"></i></div>`;
 function bars(vals, labels, now, line) {
   const max = Math.max(1, line || 0, ...vals);
   return `<div class="l-bars">${vals.map((v, i) => `<div${i === now ? ' class="now"' : ""}><b>${v || ""}</b><span><i style="height:${v ? Math.max(4, v / max * 100) : 0}%"></i></span>${labels[i]}</div>`).join("")}
@@ -117,36 +116,27 @@ function weekText(o, goal) {
   return `<b>${num(left)}</b> to go. ${days > 1 ? `About <b>${num(Math.ceil(left / days))}</b> a day until Sunday.` : "Today is the last day of the week."}`;
 }
 function numbersHtml(o) {
-  const goal = loadGoal(), w = o.words, big = (f, up) => (w ? `${num(w[f])} <small>${num(w[up])} from B1 up</small>` : `– <small>${wordsErr ? "the word list did not load" : "loading"}</small>`);
-  const due = mine.filter(s => o.by.has(s.s) && o.by.get(s.s).due.length).sort((a, b) => o.by.get(b.s).due.length - o.by.get(a.s).due.length);
-  const wk = monday(day()), months = [...o.months].sort((a, b) => b[0] - a[0]).slice(0, 6), thisYear = Math.floor(monthOf(day()) / 12);
+  const goal = loadGoal(), w = o.words, wk = monday(day()), all = mine.reduce((a, s) => a + s.n, 0);
   return `<div class="lead glead">
     <section><div class="phead"><div class="count">${num(o.total)}</div><div><p class="size">of ${plural(goal, "sentence")} this week</p><p class="sub nums">${weekText(o, goal)}</p></div></div>
       <div class="meter"><i style="width:${Math.min(100, o.total / goal * 100)}%"></i></div>
-      <details class="l-goal"><summary>Change goal</summary><div class="gset"><label><span>Weekly goal<small>sentences you listen to and mark</small></span>
+      <details class="l-goal"><summary>Change goal</summary><div class="gset"><label><span>Weekly goal<small>sentences you read</small></span>
         <input type="text" id="l-goal" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label></div></details></section>
     <section>${bars(o.week, DOW, day() - wk)}</section></div>
   <section class="block figs nums l-figs">
-    <div><div class="lab">Sentences you can read</div><div class="val">${num(o.read)}</div></div>
-    <div><div class="lab">Sentences you can hear</div><div class="val">${num(o.heard)}</div></div>
-    ${LANG === "en" ? `<div><div class="lab">Words you can read</div><div class="val">${big("read", "readUp")}</div></div>
-    <div><div class="lab">Words you can hear</div><div class="val">${big("heard", "heardUp")}</div></div>` : ""}</section>
-  ${o.any ? "" : `<p class="sub">Open a sheet and press <b>${BUTTON[3]}</b>, <b>${BUTTON[2]}</b> or <b>${BUTTON[1]}</b> under each sentence. The numbers appear here.</p>`}
-  ${due.length ? `<section class="block"><h2>${plural(due.reduce((a, s) => a + o.by.get(s.s).due.length, 0), "sentence")} to listen to again</h2>
-    <div class="l-due">${due.slice(0, 4).map(s => `<a href="${link(s.p)}"><span>${esc(s.t)}</span><small>${o.by.get(s.s).due.length}</small></a>`).join("")}</div>${due.length > 4 ? `<p class="sub">and in ${plural(due.length - 4, "more sheet")}</p>` : ""}</section>` : ""}
+    <div><div class="lab">Sentences you have read</div><div class="val">${num(o.read)} <small>of ${num(all)}</small></div></div>
+    ${LANG === "en" ? `<div><div class="lab">Words you have read</div><div class="val">${w ? `${num(w.read)} <small>${num(w.readUp)} from B1 up</small>` : `– <small>${wordsErr ? "the word list did not load" : "loading"}</small>`}</div></div>` : ""}</section>
+  ${o.read ? "" : '<p class="sub">Open a sheet and read. The sentences are counted while you scroll.</p>'}
   <details class="l-more" id="l-more"${prefs.more ? " open" : ""}><summary>More numbers</summary><div class="cols">
     <section><h3>Sentences a week</h3>${bars(o.weeks, o.weeks.map((_, i) => fmtDay(dayIso(wk - (7 - i) * 7))), 7, goal)}<p class="sub">The line is your goal now. A date is the Monday of the week.</p></section>
-    <section><h3>Heard the first time</h3>${months.length ? months.map(([m, x]) => `<div class="l-row"><span>${MONTHS[m % 12]}${Math.floor(m / 12) === thisYear ? "" : " " + Math.floor(m / 12)}</span>${seg(x[0], 0, x[1])}<span><b>${Math.round(x[0] / x[1] * 100)}%</b> of ${num(x[1])}</span></div>`).join("") : '<p class="sub">Nothing yet.</p>'}
-      <p class="sub">Only the first answer to each sentence. It also changes with how hard the videos are.</p></section></div>
-    ${w ? `<h3>Words by level</h3><div class="legend"><span><i class="k-m"></i>can hear</span><span><i class="k-l"></i>can read</span><span><i class="k-n"></i>not yet</span></div>
-      ${w.lv.map((x, i) => `<div class="l-row"><span>${LV5[i]}</span>${seg(x.heard, x.read - x.heard, x.all || 1)}<span><b>${num(x.heard)}</b>, ${num(x.read)} of ${num(x.all)}</span></div>`).join("")}
-      <p class="sub">Heard, read, and all the words that stand in two or more sentences of the sheets. A word counts when it is in two or more sentences you can hear or read. Names and other words without a level are not counted.</p>` : ""}</details>`;
+    ${w ? `<section><h3>Words you have read, by level</h3>${w.lv.map((x, i) => `<div class="l-row"><span>${LV5[i]}</span>${seg(x.read, 0, x.all || 1)}<span><b>${num(x.read)}</b> of ${num(x.all)}</span></div>`).join("")}
+      <p class="sub">Words that stand in two or more sentences you have read, of the words that stand in two or more sentences of the sheets. Names and other words without a level are not counted.</p></section>` : ""}</div></details>`;
 }
 function sheetRow(s, f, o, pos, names) {
-  const b = o.by.get(s.s), at = pos[s.p], done = at && at.m + 1 >= s.n;
-  const info = `<span>${plural(s.n, "sentence")}</span>${f.name !== s.c ? `<span>${esc(s.c)}</span>` : ""}${at ? `<span class="at">${done ? "read to the end" : "at #" + esc(at.num || at.i + 1)}</span>` : ""}${b ? `<span>can hear ${b.heard}, can read ${b.heard + b.read}</span>` : ""}`;
+  const n = o.by.get(s.s) || 0, at = pos[s.p], to = at ? Math.min(s.n, at.m + 1) : 0;
+  const info = `<span>${n ? `<b>${n}</b> of ${plural(s.n, "sentence")} read` : plural(s.n, "sentence")}</span>${f.name !== s.c ? `<span>${esc(s.c)}</span>` : ""}${at && n < s.n ? `<span class="at">at #${esc(at.num || at.i + 1)}</span>` : ""}`;
   const text = `<div><div class="t">${esc(s.t)}</div><div class="m nums">${info}</div>`, find = esc(`${s.t} ${s.c} ${f.name} ${s.s}`.toLowerCase());
-  if (!editing) return `<a class="l-sheet" href="${link(s.p)}" data-find="${find}">${text}${b || at ? (b ? seg(b.heard, b.read, s.n) : `<div class="l-seg"><i class="k-s" style="width:${Math.min(100, (at.m + 1) / s.n * 100)}%"></i></div>`) : ""}</div></a>`;
+  if (!editing) return `<a class="l-sheet" href="${link(s.p)}" data-find="${find}">${text}${n || at ? seg(n, to, s.n) : ""}</div></a>`;
   return `<div class="l-sheet" data-p="${esc(s.p)}" data-find="${find}">${text}<div class="l-new" hidden><input type="text" placeholder="Name of the new folder" aria-label="Name of the new folder"><button data-l="movenew">Move</button></div></div>
     <select data-l="move" aria-label="Folder">${names.map(n => `<option value="${esc(n)}"${n === f.name ? " selected" : ""}>${esc(n)}</option>`).join("")}<option value="">New folder…</option></select></div>`;
 }
@@ -248,31 +238,19 @@ function sentHtml(part, i) {
   return `<article class="l-s" id="s${i}" data-i="${i}" data-num="${esc(part.num)}"><div class="n">${esc(part.num)}</div><div>
     <p class="en" ${TL}><span>${inline(part.en)}</span></p>${py ? `<p class="py"><span>${inline(py)}</span></p>` : ""}
     ${tr.length ? `<div class="tr" lang="ja">${tr.map(t => `<p><span>${lines2(t)}</span></p>`).join("")}</div>` : ""}
-    <div class="l-rec"><button class="peek" data-l="peek">Show the answer</button><div class="l-ans" role="group" aria-label="Sentence ${esc(part.num)}">${[3, 2, 1].map(r =>
-      `<button data-l="ans" data-r="${r}" aria-pressed="false">${BUTTON[r]}</button>`).join("")}</div><span class="st nums"></span></div>
+    <button class="peek" data-l="peek">Show the sentence</button>
     ${other.map(t => `<p class="other" lang="ja"><span>${lines2(t)}</span></p>`).join("")}
     ${notes.length ? `<button class="nb" data-l="note">Notes ${notes.length}</button><ul class="notes" lang="ja">${notes.map(noteHtml).join("")}</ul>` : ""}</div></article>`;
 }
 
 // ---------- the page of a sheet ----------
-function paintSentence(el, ev) {
-  const T = day(), st = hearState(ev, T), now = st && st.d === T ? st.r : 0, was = st && !now ? `${fmtDay(dayIso(st.d))}: ${ANSWER[st.r]}` : "";
-  el.querySelectorAll('[data-l="ans"]').forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === now));
-  el.querySelector(".st").innerHTML = !st ? "" : st.heard ? `<b>You can hear this.</b> ${was}`
-    : st.due && !now ? `<b class="due">Listen again.</b> ${was}` : `${was ? was + ". " : ""}Listen again from ${fmtDay(dayIso(Math.max(st.from, T + 1)))}`;
-}
-function paintSheet(s) {
-  const el = $("#l-sum");
+function paintSheet(s) {   // which sentences are read, and how many
+  const el = $("#l-sum"), rec = loadRec()[s.s] || {}, T = day();
   if (!el) return;
-  const o = counts(), b = o.by.get(s.s) || {heard: 0, read: 0, due: []}, name = i => { const x = $("#s" + (i - 1)); return x ? x.dataset.num : i; };
-  el.innerHTML = `${seg(b.heard, b.read, s.n)}<p class="sub nums">You can hear <b>${b.heard}</b> and read <b>${b.heard + b.read}</b> of ${plural(s.n, "sentence")}. This week: <b>${o.total}</b> of ${loadGoal()}.</p>
-    ${b.due.length ? `<p class="l-jump nums">Listen again: ${b.due.slice(0, 30).map(i => `<a href="#" data-l="jump" data-i="${i - 1}">${esc(name(i))}</a>`).join("")}${b.due.length > 30 ? "…" : ""}</p>` : ""}`;
+  for (const x of sents) { const ev = rec[x.n]; x.today = !!ev && ev.some(e => Math.floor(e / 10) === T); x.el.classList.toggle("read", !!ev); }
+  const o = counts(), n = o.by.get(s.s) || 0;
+  el.innerHTML = `${seg(n, 0, s.n)}<p class="sub nums"><b>${n}</b> of ${plural(s.n, "sentence")} read. This week: <b>${o.total}</b> of ${loadGoal()}.</p>`;
   $("#l-week").textContent = `${o.total} of ${loadGoal()} this week`;
-}
-function paintAnswers(s) {
-  const rec = loadRec()[s.s] || {};
-  each(".l-s", el => paintSentence(el, rec[+el.dataset.i + 1]));
-  paintSheet(s);
 }
 function applyPrefs() {
   const v = $("#l-page");
@@ -302,14 +280,43 @@ async function openSheet() {
       <button data-l="small" aria-label="Smaller text">A−</button><button data-l="large" aria-label="Larger text">A+</button></div>
     <header class="l-title"><h1 ${TL}>${inline(title)}</h1><p class="sub">${esc(folder)}${s.c !== folder ? `, ${esc(s.c)}` : ""} · <a href="${esc(doc.video || find)}" target="_blank" rel="noopener">${doc.video ? "Watch the video ↗" : "Find the video on YouTube ↗"}</a></p><div id="l-sum"></div></header>
     ${at && at.i > 0 ? `<div class="l-resume"><span>You read up to <b>#${esc(at.num || at.i + 1)}</b>.</span><button data-l="resume">Go there</button></div>` : ""}
-    <p class="sub l-help">Press <b>${SHOWN}</b> above to hide the sentences. Listen to the video, press <b>Show the answer</b>, and mark what happened. Press the same button again to take it back. A sentence you missed counts as heard when you hear it ${LGAP} days later or more.</p>
+    <p class="sub l-help">Just read and scroll. A sentence gets a <b>✓</b> when it has been on the screen long enough to read and has come up to the middle. The ones you fly past are not counted.</p>
     ${doc.parts.map(x => (x.k === "text" ? `<div class="l-text">${textHtml(x.lines)}</div>` : x.k === "chap" ? `<h2 class="l-chap">${inline(x.t)}</h2>` : sentHtml(x, i++))).join("")}
     <p class="l-end"><a href="#listening">All sheets</a></p></div>`;
-  paintAnswers(s);
+  sents = [...box().querySelectorAll(".l-s")].map((el, k) => { const en = el.querySelector(".en"); return {el, en, n: k + 1, need: readTime(en.textContent), got: 0, today: false}; });
+  paintSheet(s);
   applyPrefs();
   window.scrollTo(0, 0);
   track(p, i);
+  watch(s);
 }
+function watch(s) {   // looks a few times a second at which sentences are on the screen
+  let last = performance.now(), T = day();
+  clearInterval(clock);
+  clock = setInterval(() => {
+    const now = performance.now(), ms = Math.min(1000, now - last);   // after a sleep the time starts again
+    last = now;
+    if (document.visibilityState !== "visible" || !sents.length) return;
+    if (day() !== T) { T = day(); for (const x of sents) x.got = 0; paintSheet(s); }
+    const from = $(".l-bar").getBoundingClientRect().bottom, on = [];
+    let a = 0, z = sents.length;
+    while (a < z) { const m = (a + z) >> 1; if (sents[m].el.getBoundingClientRect().bottom <= from) a = m + 1; else z = m; }
+    for (; a < sents.length; a++) {
+      const r = sents[a].en.getBoundingClientRect();
+      if (r.top >= innerHeight) break;
+      if (r.bottom > from && !sents[a].today && (prefs.en || sents[a].el.classList.contains("open"))) on.push(sents[a]);
+    }
+    spendTime(on, ms);
+    if (!armed) return;   // the time counts from the start, but nothing is written until you move
+    const end = sents[sents.length - 1].el.getBoundingClientRect().bottom <= innerHeight;   // nothing more comes up from below
+    const got = sents.filter(x => !x.today && x.got >= x.need && (end || x.en.getBoundingClientRect().bottom <= innerHeight * .55));
+    if (!got.length) return;
+    keepRead(s.s, got.map(x => x.n));
+    paintSheet(s);
+    for (const x of got) { x.today = true; x.got = 0; }   // also when it could not be saved: said once, not four times a second
+  }, 250);
+}
+function rest() { clearInterval(clock); clock = 0; sents = []; if (io) { io.disconnect(); io = null; } }
 function track(p, n) {   // keeps the place you are reading: the sentence near the top. Opening a sheet does not change it, moving does
   armed = false;
   const seen = new Set();
@@ -324,11 +331,11 @@ function track(p, n) {   // keeps the place you are reading: the sentence near t
 }
 for (const e of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(e, () => { armed = true; }, {passive: true});
 const toSentence = i => { const el = $("#s" + i); armed = true; if (el) el.scrollIntoView({behavior: CALM.matches ? "auto" : "smooth", block: "start"}); };
-function reveal(el) { el.classList.add("open"); el.querySelector('[data-l="ans"]').focus({preventScroll: true}); }
+function reveal(el) { const en = el.querySelector(".en"); el.classList.add("open"); en.tabIndex = -1; en.focus({preventScroll: true}); }   // the button is gone: the keyboard goes on from the sentence
 
 // ---------- what the rest of the page uses ----------
 function render(p) {   // p = "" the list, or the path of a sheet
-  if (io) { io.disconnect(); io = null; }
+  rest();
   back = !p && !!path; path = p;
   layout = cleanLayout(lread("layout"));
   if (!all) {
@@ -349,7 +356,7 @@ const busy = () => editing || !!(document.activeElement && document.activeElemen
 function repaint() {   // a new day, another tab, or another device
   layout = cleanLayout(lread("layout"));
   if (!all || route !== "listening") return;
-  if (path) { const s = byPath(path); if (s) paintAnswers(s); } else if (!busy()) again();
+  if (path) { const s = byPath(path); if (s) paintSheet(s); } else if (!busy()) again();
 }
 function click(ev) {
   const t = ev.target, b = t.closest("[data-l]"), a = b && b.dataset.l;
@@ -361,11 +368,9 @@ function click(ev) {
     }
     return;
   }
-  const el = b.closest(".l-s"), s = byPath(path), fold = b.closest(".l-folder"), f = fold && fold.dataset.f;
-  if (a === "ans") { answer(s.s, +el.dataset.i + 1, +b.dataset.r); paintSentence(el, (loadRec()[s.s] || {})[+el.dataset.i + 1]); return paintSheet(s); }
+  const el = b.closest(".l-s"), fold = b.closest(".l-folder"), f = fold && fold.dataset.f;
   if (a === "peek") return reveal(el);
   if (a === "note") return el.classList.toggle("open-notes");
-  if (a === "jump") { ev.preventDefault(); return toSentence(b.dataset.i); }
   if (a === "resume") { const at = positions()[path]; if (at) toSentence(at.i); return b.parentNode.remove(); }
   if (a === "retry") return render(path);
   if (["en", "tr", "notes", "small", "large"].includes(a)) {
@@ -415,6 +420,6 @@ box().addEventListener("keydown", ev => {
   else if (t.closest(".l-new")) t.closest(".l-new").querySelector("button").click();
   else if (t.dataset.l === "name" || t.id === "l-goal") t.blur();
 });
-return {render, repaint, click, change, load: loadList, week: () => (all ? counts().total : null), leave() { if (!path) listTop = scrollY; }, away() { path = ""; if (io) { io.disconnect(); io = null; } }, top: () => { const y = back ? listTop : 0; back = false; return y; }};
+return {render, repaint, click, change, load: loadList, week: () => (all ? counts().total : null), leave() { if (!path) listTop = scrollY; }, away() { path = ""; rest(); }, top: () => { const y = back ? listTop : 0; back = false; return y; }};
 })();
 const renderListening = () => LS.render(sheetPath);

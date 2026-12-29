@@ -1483,7 +1483,7 @@ function renderSettings() {
       <label><span>Sentences per drill</span><input type="number" min="1" max="500" data-set="gn" value="${S.set.gn}"></label>
       ${gGoalInputs()}
       <h2 style="margin-top:36px">Listening</h2>
-      <label><span>Weekly goal<small>sentences you listen to and mark</small></span><input type="number" id="l-goal" min="1" max="${LGOAL_MAX}" value="${loadGoal()}"></label>
+      <label><span>Weekly goal<small>sentences you read</small></span><input type="number" id="l-goal" min="1" max="${LGOAL_MAX}" value="${loadGoal()}"></label>
     </section>
     <section class="motion"><h2>Motion</h2>
       ${CALM.matches ? '<p class="sub">Your system asks for less motion, so cards and results change at once.</p>' : ""}
