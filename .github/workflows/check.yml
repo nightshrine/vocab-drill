@@ -1,0 +1,24 @@
+# PR の中身を確かめる: シートの形と一覧、組み立てたページが古くないか、記録・同期・数え方の試験。
+name: Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:   # 録音（約 600 MB）は要らない
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/site/audio/
+            !/site/zh/audio/
+      - run: python3 tools/sheets.py --check
+      - run: python3 app/build.py --check
+      - run: node tests/all.mjs
