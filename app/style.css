@@ -235,6 +235,7 @@ th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 .cex b { font-weight: 700; }
 .cja { font: 600 clamp(28px, 4vw, 42px)/1.4 var(--f-ja); margin: 12px 0 0; }
 .gap { font-family: var(--f-mono); font-size: .84em; letter-spacing: .08em; color: var(--red); }
+.told, .open .ask { display: none; } .open .told { display: inline; }
 .src { color: var(--sub); font-size: 15px; margin-top: 4px; }
 .ini { font: 400 17px/1.4 var(--f-word); color: var(--red); margin-top: 6px; }
 /* the red sheet: it lies on the answer until you slide it off */

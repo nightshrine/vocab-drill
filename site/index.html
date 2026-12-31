@@ -250,6 +250,7 @@ th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 .cex b { font-weight: 700; }
 .cja { font: 600 clamp(28px, 4vw, 42px)/1.4 var(--f-ja); margin: 12px 0 0; }
 .gap { font-family: var(--f-mono); font-size: .84em; letter-spacing: .08em; color: var(--red); }
+.told, .open .ask { display: none; } .open .told { display: inline; }
 .src { color: var(--sub); font-size: 15px; margin-top: 4px; }
 .ini { font: 400 17px/1.4 var(--f-word); color: var(--red); margin-top: 6px; }
 /* the red sheet: it lies on the answer until you slide it off */
@@ -533,7 +534,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
 <dialog id="dlg"></dialog>
 <div id="tip" hidden></div>
 <div id="toast" hidden></div>
-<script src="words.js?v=fbe200c1ca"></script>
+<script src="words.js?v=5fe983d9a8"></script>
 <script>
 "use strict";
 const HAS_DOM = typeof document !== "undefined";
@@ -591,6 +592,21 @@ const isPhrase = w => w.trim().includes(" ");
 const lvIdx = e => (e.lv ? LEVELS.indexOf(e.lv) : LEVELS.length);
 const HAVE = LEVELS.filter(l => WORDS.some(e => e.lv === l));   // the levels this book has words for
 const lvName = l => (LANG === "zh" ? "HSK " + l : l);
+// ask(e) = the meaning as the question of a card from Japanese. The meaning often names a set phrase with the word in it; there the word must stay covered until the card is open
+// "びしょぬれの（soaking wet）" → "びしょぬれの（s______ wet）", also for another form of the word (criteria: criterion). The same rule as ask() in vd.py
+const LITTLE = new Set("a an and are as at be but by can do for from had has her his in is it no not of off on one or out she so that the this to up was with you your".split(" "));
+const hint = s => s.replace(/[A-Za-z]+/g, m => m[0] + "_".repeat(m.length - 1));
+function ask(e) {
+  const ws = e.w.toLowerCase().match(/[a-z]+/g) || [];
+  const tells = t => ws.some(w => {
+    if (LITTLE.has(w) || LITTLE.has(t)) return w === t && ws.length === 1;
+    const n = Math.min(w.length, t.length);
+    let p = 0;
+    while (p < n && w[p] === t[p]) p++;
+    return w === t || (p === n && n >= 3) || p >= Math.max(4, n - 2);
+  });
+  return e.m.replace(/[A-Za-z]+/g, t => (tells(t.toLowerCase()) ? hint(t) : t));
+}
 
 // ---------- dates ----------
 const pad = n => String(n).padStart(2, "0");
@@ -1491,7 +1507,6 @@ async function copy(text) {
   ta.remove();
   return ok;
 }
-const hint = s => s.replace(/[A-Za-z]+/g, m => m[0] + "_".repeat(m.length - 1));
 const gaps = s => esc(s).replace(/[A-Za-z]_+(?:['-][A-Za-z_]*_[A-Za-z_]*)*/g, m => `<span class="gap">${m}</span>`);
 function exHtml(e) {   // the example, with the headword in bold
   const w = e.w.trim(), rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -1499,6 +1514,10 @@ function exHtml(e) {   // the example, with the headword in bold
     : new RegExp("\\b(" + rx(w) + "[a-z]{0,3}" + (w.length > 3 ? "|" + rx(w.slice(0, -1)) + "[a-z]{0,4}" : "") + ")\\b", "i");
   return e.e.split(re).map((p, i) => (i === 1 ? `<b>${esc(p)}</b>` : esc(p))).join("");
 }
+const askHtml = e => {   // the covered words come back when the card is open
+  const q = ask(e);
+  return q === e.m ? esc(q) : `<span class="ask">${gaps(q)}</span><span class="told">${esc(e.m)}</span>`;
+};
 
 function exSpk(e) {   // the example and its speaker icon; the icon never stands alone on a new line
   const h = exHtml(e), i = h.lastIndexOf(" "), end = h.slice(i + 1);
@@ -1976,7 +1995,7 @@ function listItem(x) {
   return x.r ? `
   <div class="item recall${shownAll ? " open" : ""}" data-i="${x.idx}">${checks}
     <div>
-      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → EN</span><span class="ja">${esc(x.m)}</span>
+      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → EN</span><span class="ja">${askHtml(x)}</span>
         <span class="mean${shownAll ? "" : " hidden"}"><span>${esc(x.w)}</span></span></div>
       <div class="q ex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
       <div class="ans2">
@@ -2053,7 +2072,7 @@ function cardHtml(x) {
   const meta = `<div class="cmeta">${x.lv ? `<span class="lv">${x.lv}</span>` : ""}<span>${WHY[x.y] || ""}${st >= 1 && st <= 4 ? `, stage ${st} of 4` : st === 5 ? ", mastered" : ""}</span>${x.r ? '<span class="jaen">JA → EN</span>' : ""}</div>`;
   const word = `<div class="cword${wsize(x.w)}" data-act="word">${esc(x.w)}${SPK}</div><div class="cpron">${esc(x.p)}</div>`;
   const ex = `<div class="cex" data-act="ex">${exSpk(x)}</div>`, ej = x.ej ? `<div class="cej">${esc(x.ej)}</div>` : "";
-  return x.r ? `${meta}<div class="cja">${esc(x.m)}</div><div class="cex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
+  return x.r ? `${meta}<div class="cja">${askHtml(x)}</div><div class="cex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
       <div class="ans"><div class="in">${word}${ex}${ej}${relHtml(x)}${src}</div><div class="sheet" data-act="show">Say the English word, then look <kbd>Space</kbd></div></div>`
     : `${meta}${word}${ex}${src}
       <div class="ans"><div class="in"><div class="cmean">${esc(x.m)}</div>${ej}${relHtml(x)}</div><div class="sheet" data-act="show">Show the meaning <kbd>Space</kbd></div></div>`;

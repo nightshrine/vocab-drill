@@ -87,6 +87,26 @@ const isPhrase = w => w.trim().includes(" ");
 const lvIdx = e => (e.lv ? LEVELS.indexOf(e.lv) : LEVELS.length);
 const HAVE = LEVELS.filter(l => WORDS.some(e => e.lv === l));   // the levels this book has words for
 const lvName = l => (LANG === "zh" ? "HSK " + l : l);
+// ask(e) = the meaning as the question of a card from Japanese. The meaning often names a set phrase with the word in it; there the word must stay covered until the card is open
+/*@en*/
+// "びしょぬれの（soaking wet）" → "びしょぬれの（s______ wet）", also for another form of the word (criteria: criterion). The same rule as ask() in vd.py
+const LITTLE = new Set("a an and are as at be but by can do for from had has her his in is it no not of off on one or out she so that the this to up was with you your".split(" "));
+const hint = s => s.replace(/[A-Za-z]+/g, m => m[0] + "_".repeat(m.length - 1));
+function ask(e) {
+  const ws = e.w.toLowerCase().match(/[a-z]+/g) || [];
+  const tells = t => ws.some(w => {
+    if (LITTLE.has(w) || LITTLE.has(t)) return w === t && ws.length === 1;
+    const n = Math.min(w.length, t.length);
+    let p = 0;
+    while (p < n && w[p] === t[p]) p++;
+    return w === t || (p === n && n >= 3) || p >= Math.max(4, n - 2);
+  });
+  return e.m.replace(/[A-Za-z]+/g, t => (tells(t.toLowerCase()) ? hint(t) : t));
+}
+/*@zh*/
+// "（越〜越…で）〜すればするほど…" → "（＿〜＿…で）…": only in brackets with a pattern; elsewhere the same characters are plain Japanese (数学 = 数学)
+const ask = e => e.m.replace(/[（「][^（）「」]*[〜…][^（）「」]*[）」]/g, b => b.split(e.w).join("＿".repeat(e.w.length)));
+/*@end*/
 
 // ---------- dates ----------
 const pad = n => String(n).padStart(2, "0");

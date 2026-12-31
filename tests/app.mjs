@@ -3,7 +3,7 @@ import fs from 'fs';
 import vm from 'vm';
 const at = p => fs.readFileSync(new URL('../site/' + p, import.meta.url), 'utf8');
 const NAMES = `load adopt startDrill startGrammar pickGrammar practise commit commitGrammar stats backlog computeV addDays mergeRecords stable KEY SPLIT WORDS GRAM PATS BY
-  makeSync WORD_BOX SHEET_BOX shareToken forgetToken sheetRecord saveSheetRecord mergeSheets cleanRec markRead readTime spendTime lTally sheetWords loadRec loadGoal cleanLayout cleanPos lread lwrite dayNo dayIso monday monthOf LKEY`.split(/\s+/).filter(Boolean);
+  ask makeSync WORD_BOX SHEET_BOX shareToken forgetToken sheetRecord saveSheetRecord mergeSheets cleanRec markRead readTime spendTime lTally sheetWords loadRec loadGoal cleanLayout cleanPos lread lwrite dayNo dayIso monday monthOf LKEY`.split(/\s+/).filter(Boolean);
 const page = {}, data = {};
 for (const [l, dir] of [['en', ''], ['zh', 'zh/']]) {
   page[l] = new vm.Script(at(dir + 'index.html').match(/<script>\n("use strict"[\s\S]*?)\nif \(HAS_DOM\) \(function/)[1]

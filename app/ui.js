@@ -144,7 +144,6 @@ async function copy(text) {
   return ok;
 }
 /*@en*/
-const hint = s => s.replace(/[A-Za-z]+/g, m => m[0] + "_".repeat(m.length - 1));
 const gaps = s => esc(s).replace(/[A-Za-z]_+(?:['-][A-Za-z_]*_[A-Za-z_]*)*/g, m => `<span class="gap">${m}</span>`);
 function exHtml(e) {   // the example, with the headword in bold
   const w = e.w.trim(), rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -158,6 +157,14 @@ function exHtml(e, cover) {   // the example, with the headword in bold — or c
   return h + esc(e.e.slice(p));
 /*@end*/
 }
+const askHtml = e => {   // the covered words come back when the card is open
+  const q = ask(e);
+/*@en*/
+  return q === e.m ? esc(q) : `<span class="ask">${gaps(q)}</span><span class="told">${esc(e.m)}</span>`;
+/*@zh*/
+  return q === e.m ? esc(q) : `<span class="ask">${esc(q).replace(/＿+/g, m => `<span class="gap">${m}</span>`)}</span><span class="told">${esc(e.m)}</span>`;
+/*@end*/
+};
 /*@en*/
 
 function exSpk(e) {   // the example and its speaker icon; the icon never stands alone on a new line
@@ -686,7 +693,7 @@ function listItem(x) {
   <div class="item recall${shownAll ? " open" : ""}" data-i="${x.idx}">${checks}
     <div>
 /*@en*/
-      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → EN</span><span class="ja">${esc(x.m)}</span>
+      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → EN</span><span class="ja">${askHtml(x)}</span>
         <span class="mean${shownAll ? "" : " hidden"}"><span>${esc(x.w)}</span></span></div>
       <div class="q ex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
       <div class="ans2">
@@ -694,7 +701,7 @@ function listItem(x) {
         <div class="ex">${exHtml(x)} <button class="say" title="Listen">${SPK}</button></div>${ej}
       </div>${relHtml(x)}${src}
 /*@zh*/
-      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → ZH</span><span class="ja" lang="ja">${esc(x.m)}</span>
+      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → ZH</span><span class="ja" lang="ja">${askHtml(x)}</span>
         <span class="mean${shownAll ? "" : " hidden"}"><span ${TL}>${esc(x.w)}</span></span></div>
       <div class="q">${covered(x)}</div>
       <div class="ans2"><div class="head">${word}</div>${ex}</div>${noteHtml(x)}${relHtml(x)}
@@ -753,7 +760,7 @@ function cardHtml(x) {
       <div class="sheet" data-act="show">Say it in Chinese, then look <kbd>Space</kbd></div></div>`;
   const meta = `<div class="cmeta"><span class="lv">${lvName(x.lv)}</span>${why}${x.r ? '<span class="jaen">JA → ZH</span>' : ""}</div>`;
   const ex = `<div class="cex" data-act="ex" ${TL}>${spkEnd(exHtml(x))}</div>`, tr = `${pyHtml(x)}<div class="cej" lang="ja">${esc(x.ej)}</div>`;
-  return x.r ? `${meta}<div class="cja" lang="ja">${esc(x.m)}</div>${covered(x)}
+  return x.r ? `${meta}<div class="cja" lang="ja">${askHtml(x)}</div>${covered(x)}
       <div class="ans"><div class="in">${word}${ex}${tr}${noteHtml(x)}${relHtml(x)}</div><div class="sheet" data-act="show">Say the Chinese word, then look <kbd>Space</kbd></div></div>`
     : `${meta}${word}${ex}
       <div class="ans"><div class="in"><div class="cmean" lang="ja">${esc(x.m)}</div>${tr}${noteHtml(x)}${relHtml(x)}</div><div class="sheet" data-act="show">Show the meaning <kbd>Space</kbd></div></div>`;
@@ -791,7 +798,7 @@ function cardHtml(x) {
   const meta = `<div class="cmeta">${x.lv ? `<span class="lv">${x.lv}</span>` : ""}<span>${WHY[x.y] || ""}${st >= 1 && st <= 4 ? `, stage ${st} of 4` : st === 5 ? ", mastered" : ""}</span>${x.r ? '<span class="jaen">JA → EN</span>' : ""}</div>`;
   const word = `<div class="cword${wsize(x.w)}" data-act="word">${esc(x.w)}${SPK}</div><div class="cpron">${esc(x.p)}</div>`;
   const ex = `<div class="cex" data-act="ex">${exSpk(x)}</div>`, ej = x.ej ? `<div class="cej">${esc(x.ej)}</div>` : "";
-  return x.r ? `${meta}<div class="cja">${esc(x.m)}</div><div class="cex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
+  return x.r ? `${meta}<div class="cja">${askHtml(x)}</div><div class="cex">${x.b ? gaps(x.b) : "Hint: " + gaps(hint(x.w))}</div>
       <div class="ans"><div class="in">${word}${ex}${ej}${relHtml(x)}${src}</div><div class="sheet" data-act="show">Say the English word, then look <kbd>Space</kbd></div></div>`
     : `${meta}${word}${ex}${src}
       <div class="ans"><div class="in"><div class="cmean">${esc(x.m)}</div>${ej}${relHtml(x)}</div><div class="sheet" data-act="show">Show the meaning <kbd>Space</kbd></div></div>`;
