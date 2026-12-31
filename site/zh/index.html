@@ -250,6 +250,7 @@ th { color: var(--sub); } th:first-child, td:first-child { text-align: left; }
 .cex b { font-weight: 700; }
 .cja { font: 600 clamp(28px, 4vw, 42px)/1.4 var(--f-ja); margin: 12px 0 0; }
 .gap { font-family: var(--f-mono); font-size: .84em; letter-spacing: .08em; color: var(--red); }
+.told, .open .ask { display: none; } .open .told { display: inline; }
 .src { color: var(--sub); font-size: 15px; margin-top: 4px; }
 .ini { font: 400 17px/1.4 var(--f-word); color: var(--red); margin-top: 6px; }
 /* the red sheet: it lies on the answer until you slide it off */
@@ -541,7 +542,7 @@ dialog .facts { margin-top: 18px; border-top: 1px solid var(--rule); }
 <dialog id="dlg"></dialog>
 <div id="tip" hidden></div>
 <div id="toast" hidden></div>
-<script src="words.js?v=a0c51bf1f9"></script>
+<script src="words.js?v=cb1fbbbf7e"></script>
 <script>
 "use strict";
 const HAS_DOM = typeof document !== "undefined";
@@ -597,6 +598,9 @@ const isPhrase = w => w.trim().includes(" ");
 const lvIdx = e => (e.lv ? LEVELS.indexOf(e.lv) : LEVELS.length);
 const HAVE = LEVELS.filter(l => WORDS.some(e => e.lv === l));   // the levels this book has words for
 const lvName = l => (LANG === "zh" ? "HSK " + l : l);
+// ask(e) = the meaning as the question of a card from Japanese. The meaning often names a set phrase with the word in it; there the word must stay covered until the card is open
+// "（越〜越…で）〜すればするほど…" → "（＿〜＿…で）…": only in brackets with a pattern; elsewhere the same characters are plain Japanese (数学 = 数学)
+const ask = e => e.m.replace(/[（「][^（）「」]*[〜…][^（）「」]*[）」]/g, b => b.split(e.w).join("＿".repeat(e.w.length)));
 
 // ---------- dates ----------
 const pad = n => String(n).padStart(2, "0");
@@ -1500,6 +1504,10 @@ function exHtml(e, cover) {   // the example, with the headword in bold — or c
   for (const i of e.at) { h += esc(e.e.slice(p, i)) + (cover ? `<span class="gap">${"＿".repeat(e.w.length)}</span>` : `<b>${esc(e.w)}</b>`); p = i + e.w.length; }
   return h + esc(e.e.slice(p));
 }
+const askHtml = e => {   // the covered words come back when the card is open
+  const q = ask(e);
+  return q === e.m ? esc(q) : `<span class="ask">${esc(q).replace(/＿+/g, m => `<span class="gap">${m}</span>`)}</span><span class="told">${esc(e.m)}</span>`;
+};
 const spkEnd = h => `${h.slice(0, -1)}<span class="nw">${h.slice(-1)}\u00a0${SPK}</span>`;   // the speaker icon never stands alone on a new line
 const covered = e => `<div class="cex" ${TL}>${exHtml(e, true)}</div><div class="ini">${e.ini.split(" ").map(x => esc(x) + "…").join(" ")}</div>`;
 const pyHtml = e => `<div class="cpy">${esc(e.ep)}</div>`;
@@ -1975,7 +1983,7 @@ function listItem(x) {
   return x.r ? `
   <div class="item recall${shownAll ? " open" : ""}" data-i="${x.idx}">${checks}
     <div>
-      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → ZH</span><span class="ja" lang="ja">${esc(x.m)}</span>
+      <div class="head"><span class="num">${x.n}</span><span class="jaen">JA → ZH</span><span class="ja" lang="ja">${askHtml(x)}</span>
         <span class="mean${shownAll ? "" : " hidden"}"><span ${TL}>${esc(x.w)}</span></span></div>
       <div class="q">${covered(x)}</div>
       <div class="ans2"><div class="head">${word}</div>${ex}</div>${noteHtml(x)}${relHtml(x)}
@@ -2017,7 +2025,7 @@ function cardHtml(x) {
       <div class="sheet" data-act="show">Say it in Chinese, then look <kbd>Space</kbd></div></div>`;
   const meta = `<div class="cmeta"><span class="lv">${lvName(x.lv)}</span>${why}${x.r ? '<span class="jaen">JA → ZH</span>' : ""}</div>`;
   const ex = `<div class="cex" data-act="ex" ${TL}>${spkEnd(exHtml(x))}</div>`, tr = `${pyHtml(x)}<div class="cej" lang="ja">${esc(x.ej)}</div>`;
-  return x.r ? `${meta}<div class="cja" lang="ja">${esc(x.m)}</div>${covered(x)}
+  return x.r ? `${meta}<div class="cja" lang="ja">${askHtml(x)}</div>${covered(x)}
       <div class="ans"><div class="in">${word}${ex}${tr}${noteHtml(x)}${relHtml(x)}</div><div class="sheet" data-act="show">Say the Chinese word, then look <kbd>Space</kbd></div></div>`
     : `${meta}${word}${ex}
       <div class="ans"><div class="in"><div class="cmean" lang="ja">${esc(x.m)}</div>${tr}${noteHtml(x)}${relHtml(x)}</div><div class="sheet" data-act="show">Show the meaning <kbd>Space</kbd></div></div>`;
